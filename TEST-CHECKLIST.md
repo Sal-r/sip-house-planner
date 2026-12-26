@@ -198,6 +198,14 @@ Run through this after deploying (or locally with Start-Planner.bat). Test once 
 - [ ] Zoom out stops at 50% and zoom in stops at 250%.
 - [ ] Dragging the bar under the plan resizes it; double-clicking fits the plan; the size is remembered after refresh.
 
+## 3D view
+- [ ] The 3D button swaps the plan for a model of the open floor, seen from the front of the house. 2D brings the plan back as it was.
+- [ ] Walls, windows (with sill and top heights), doorways with wall above them, and entrance doors match the plan, and the model is not mirrored.
+- [ ] Changing a size, a height, or the footprint in the side panel, and Undo, update the model right away. The Basement and Second Floor tabs show their own floor, and the second floor sits on the main floor.
+- [ ] Drag turns it, scroll and the + and − buttons zoom, Shift + drag moves it, and double-click resets it. With the model focused, the arrow keys, + and − work too. On a phone, one finger turns it and two fingers zoom and move it.
+- [ ] Delete and R do nothing while the 3D view is open. Print / PDF from the 3D view still prints the floor plans.
+- [ ] The colors are readable in both themes. In a browser without WebGL, the 3D button leaves the plan showing and says why.
+
 ## Keyboard
 - [ ] Tab reaches the rooms on the plan and shows a dashed blue edge on the focused one.
 - [ ] Arrow keys move the focused room, doorway, window, or item 3″ (5 cm in metric) repeatedly and focus stays on it. Shift + arrows moves 1′ (25 cm).

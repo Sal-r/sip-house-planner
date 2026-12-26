@@ -13,11 +13,12 @@
  *   4. Geometry
  *   5. Layout checks
  *   6. Plan drawing (SVG)
- *   7. UI panels and the main render
- *   8. Confirmation dialog
- *   9. Event handlers
- *  10. Export, import, and print
- *  11. Start-up
+ *   7. 3D model (view3d.js draws it)
+ *   8. UI panels and the main render
+ *   9. Confirmation dialog
+ *  10. Event handlers
+ *  11. Export, import, and print
+ *  12. Start-up
  */
 (() => {
   'use strict';
@@ -42,6 +43,7 @@
   const DEFAULT_WALL_HEIGHT = 8;
   const DEFAULT_FLOOR_THICKNESS = 1;
   const DEFAULT_DOOR_HEAD = 80 / 12;
+  const HALF_WALL_HEIGHT = 3.5; // Only the 3D view needs this.
   const DEFAULT_WINDOW_SILL = 3;
   const DEFAULT_WINDOW_HEAD = 80 / 12;
 
@@ -1064,6 +1066,14 @@
     return segments;
   }
 
+  /** True when a doorway cuts a wall. A door only cuts the walls of rooms of its own kind (inside or outside the house). */
+  function doorCutsWall(door, wall, floor) {
+    const g = doorGeometry(door);
+    return !!g && g.room.floor === floor && wallMode(g.room) === 'enclosed'
+      && isOutsideHouse(g.room) === wall.outside
+      && (g.horizontal ? 'h' : 'v') === wall.o && Math.abs(g.axis - wall.pos) < 0.01;
+  }
+
   /** Merges overlapping collinear segments, then cuts the doorway openings out of them. */
   function mergeAndCutWalls(raw, floor) {
     // Group collinear segments of the same thickness.
@@ -1084,14 +1094,8 @@
         else merged.push({ ...seg });
       }
 
-      // A door only cuts the walls of rooms of its own kind (inside or outside the house).
       const openings = state.doors
-        .filter(d => {
-          const g = doorGeometry(d);
-          return g && g.room.floor === floor && wallMode(g.room) === 'enclosed'
-            && isOutsideHouse(g.room) === group[0].outside
-            && (g.horizontal ? 'h' : 'v') === group[0].o && Math.abs(g.axis - group[0].pos) < 0.01;
-        })
+        .filter(d => doorCutsWall(d, group[0], floor))
         .map(d => {
           const g = doorGeometry(d);
           return { start: g.horizontal ? g.start.x : g.start.y, end: g.horizontal ? g.end.x : g.end.y };
@@ -2486,7 +2490,142 @@
   }
 
   // ==========================================================================
-  // 7. UI panels and the main render
+  // 7. 3D model
+  // ==========================================================================
+  // Turns the plan into boxes for view3d.js: floors, walls with their door and
+  // window openings, and glass. There is no roof or furniture.
+
+  /** The model's colors, read from styles.css so they follow the theme. Returns a function that looks one up. */
+  function modelColors() {
+    const style = getComputedStyle(document.querySelector('.plan-scroll'));
+    return token => {
+      const hex = style.getPropertyValue(token).trim().slice(1);
+      const digits = hex.length === 3 ? [...hex].map(digit => digit + digit).join('') : hex;
+      return [0, 2, 4].map(start => parseInt(digits.slice(start, start + 2), 16) / 255);
+    };
+  }
+
+  /**
+   * Boxes for a straight wall with openings in it. The wall is cut where any
+   * opening starts or ends, and each piece is solid wherever no opening covers it.
+   * `along` turns a start, end, bottom, and top into a box.
+   */
+  function wallBoxes(start, end, height, openings, along) {
+    const inside = position => position > start && position < end;
+    const edges = [start, end, ...openings.flatMap(o => [o.start, o.end]).filter(inside)].sort((a, b) => a - b);
+    const boxes = [];
+    for (let i = 0; i < edges.length - 1; i++) {
+      const [from, to] = [edges[i], edges[i + 1]];
+      if (to - from < 0.001) continue;
+      const covering = openings
+        .filter(o => o.start < to - 0.0005 && o.end > from + 0.0005)
+        .sort((a, b) => a.bottom - b.bottom);
+      let solidFrom = 0;
+      for (const opening of covering) {
+        if (opening.bottom > solidFrom) boxes.push(along(from, to, solidFrom, Math.min(opening.bottom, height)));
+        solidFrom = Math.max(solidFrom, opening.top);
+      }
+      if (solidFrom < height) boxes.push(along(from, to, solidFrom, height));
+    }
+    return boxes;
+  }
+
+  /** The house walls on one floor, with their windows and entrance doors. z is the floor's level. */
+  function exteriorWallBoxes(floor, z, color) {
+    const height = wallHeight(floor);
+    // The same stand-in thickness the plan uses for windows when the wall is set to 0.
+    const t = state.exteriorWall > 0 ? state.exteriorWall : 0.4;
+    const boxes = [];
+    for (const side of SIDES) {
+      const horizontal = isHorizontalSide(side);
+      const across = { north: 0, west: 0, south: state.depth - t, east: state.width - t }[side];
+      const along = (thickness, inset) => (from, to, bottom, top) => ({
+        x: horizontal ? from : across + inset,
+        y: horizontal ? across + inset : from,
+        w: horizontal ? to - from : thickness,
+        h: horizontal ? thickness : to - from,
+        z: z + bottom,
+        d: top - bottom,
+      });
+      const windows = state.windows
+        .filter(w => w.floor === floor && w.side === side)
+        .map(w => ({ start: w.offset, end: w.offset + w.width, bottom: windowSill(w), top: Math.min(height, windowHead(w)) }))
+        .filter(w => w.top > w.bottom);
+      const doors = entranceDoors(floor).filter(d => entranceSide(d) === side).map(d => {
+        const g = doorGeometry(d);
+        const start = horizontal ? g.start.x : g.start.y;
+        return { start, end: start + d.width, bottom: 0, top: Math.min(height, doorHead(d)), hasDoor: d.swing !== 'none' };
+      });
+
+      // The left and right walls fit between the top and bottom ones, so corners are not drawn twice.
+      const [start, end] = horizontal ? [0, state.width] : [t, state.depth - t];
+      boxes.push(...wallBoxes(start, end, height, [...windows, ...doors], along(t, 0)).map(box => ({ ...box, color: color('--model-wall') })));
+      const panel = along(0.15, t / 2 - 0.075);
+      for (const w of windows) boxes.push({ ...panel(w.start, w.end, w.bottom, w.top), color: color('--model-glass'), alpha: 0.45 });
+      for (const d of doors.filter(door => door.hasDoor)) boxes.push({ ...panel(d.start, d.end, d.bottom, d.top), color: color('--model-door') });
+    }
+    return boxes;
+  }
+
+  /** The partition walls on one floor, with the piece of wall above each doorway. */
+  function partitionBoxes(floor, z, color) {
+    const model = wallModel(floor);
+    const box = (wall, start, end, bottom, top) => {
+      const side = wall.pos + wall.shift - wall.t / 2;
+      return {
+        ...(wall.o === 'h' ? { x: start, y: side, w: end - start, h: wall.t } : { x: side, y: start, w: wall.t, h: end - start }),
+        z: z + bottom,
+        d: top - bottom,
+        color: color('--model-partition'),
+      };
+    };
+    const height = wallHeight(floor);
+    const boxes = [...model.segments, ...model.outsideSegments]
+      .filter(wall => wall.t > 0)
+      .map(wall => box(wall, wall.start, wall.end, 0, wall.half ? Math.min(HALF_WALL_HEIGHT, height) : height));
+
+    for (const wall of model.raw.filter(w => w.t > 0 && !w.half)) {
+      for (const door of state.doors.filter(d => doorCutsWall(d, wall, floor))) {
+        const g = doorGeometry(door);
+        const start = Math.max(wall.start, g.horizontal ? g.start.x : g.start.y);
+        const end = Math.min(wall.end, g.horizontal ? g.end.x : g.end.y);
+        if (end > start && doorHead(door) < height) boxes.push(box(wall, start, end, doorHead(door), height));
+      }
+    }
+    return boxes;
+  }
+
+  /** The floor itself: a slab under the house, and a thin colored tile for each room. */
+  function floorBoxes(floor, z, color) {
+    const thickness = state.floorThickness ?? DEFAULT_FLOOR_THICKNESS;
+    const slab = area => ({ ...area, z: z - thickness, d: thickness, color: color('--model-slab') });
+    const house = { x: 0, y: 0, w: state.width, h: state.depth };
+    const boxes = [slab(house)];
+    // Each tile is slightly taller than the last, so overlapping rooms don't flicker.
+    state.rooms.filter(r => r.floor === floor).forEach((r, i) => {
+      const area = isOutsideHouse(r) ? { x: r.x, y: r.y, w: r.w, h: r.h } : overlapBox(r, house);
+      if (isOutsideHouse(r)) boxes.push(slab(area));
+      const kind = ROOM_KINDS.includes(r.kind) ? r.kind : 'utility';
+      if (area.w > 0 && area.h > 0) boxes.push({ ...area, z, d: 0.02 + i * 0.004, color: color(`--room-${kind}`) });
+    });
+    return boxes;
+  }
+
+  /** Everything to draw for the open floor tab. The second floor sits on top of the main floor. */
+  function houseBoxes() {
+    const color = modelColors();
+    const levels = state.floor === 'upper'
+      ? [{ floor: 'main', z: 0 }, { floor: 'upper', z: floorToFloor('main') }]
+      : [{ floor: state.floor, z: 0 }];
+    return levels.flatMap(({ floor, z }) => [
+      ...floorBoxes(floor, z, color),
+      ...exteriorWallBoxes(floor, z, color),
+      ...partitionBoxes(floor, z, color),
+    ]);
+  }
+
+  // ==========================================================================
+  // 8. UI panels and the main render
   // ==========================================================================
 
   /**
@@ -2899,8 +3038,8 @@
     renderHeights();
     renderLot();
     $('zoomLabel').textContent = `${state.zoom}%`;
-    $('zoomOut').disabled = state.zoom <= ZOOM_MIN;
-    $('zoomIn').disabled = state.zoom >= ZOOM_MAX;
+    $('zoomOut').disabled = !showing3d && state.zoom <= ZOOM_MIN;
+    $('zoomIn').disabled = !showing3d && state.zoom >= ZOOM_MAX;
     $('scaleLabel').textContent = `${fmtSize(state.width, state.depth)} footprint`;
 
     renderRoomList();
@@ -2913,6 +3052,7 @@
     fillChecks($('issues'), findings);
 
     renderPlan(model);
+    if (showing3d) boxView.show(houseBoxes());
     renderDoorList();
     renderWindowList();
     renderItemList(model);
@@ -2925,7 +3065,7 @@
   }
 
   // ==========================================================================
-  // 8. Confirmation dialog
+  // 9. Confirmation dialog
   // ==========================================================================
 
   let pendingConfirmation = null;
@@ -2982,7 +3122,7 @@
   });
 
   // ==========================================================================
-  // 9. Event handlers
+  // 10. Event handlers
   // ==========================================================================
 
   /** Registers a change handler that parses the field as a number. */
@@ -3612,7 +3752,7 @@
     if (!$('confirmOverlay').hidden) return;
     const field = document.activeElement;
     if (field && field.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select')) return;
-    if (!state.selectedItem) return;
+    if (!state.selectedItem || showing3d) return;
     e.preventDefault();
     rotateSelectedItem();
   });
@@ -3655,10 +3795,18 @@
     render();
   });
   $('zoomOut').addEventListener('click', () => {
+    if (showing3d) {
+      boxView.zoomBy(1 / 1.25);
+      return;
+    }
     state.zoom = Math.max(ZOOM_MIN, state.zoom - ZOOM_STEP);
     render();
   });
   $('zoomIn').addEventListener('click', () => {
+    if (showing3d) {
+      boxView.zoomBy(1.25);
+      return;
+    }
     state.zoom = Math.min(ZOOM_MAX, state.zoom + ZOOM_STEP);
     render();
   });
@@ -3675,6 +3823,34 @@
     }
     render();
   }
+  // --- 3D view ----------------------------------------------------------------
+  // The 3D view takes the plan's place and redraws after every change. It is for
+  // looking only, so editing on the plan happens in 2D.
+  let showing3d = false;
+  let boxView = null;
+
+  function set3d(on) {
+    if (on && !boxView) boxView = window.createBoxView($('houseView'));
+    showing3d = on && !!boxView;
+    svg.toggleAttribute('hidden', showing3d);
+    $('houseView').hidden = !showing3d;
+    $('view3dHint').hidden = !on;
+    $('view3dHint').textContent = boxView
+      ? 'Drag to turn. Scroll or pinch to zoom. Hold Shift and drag to move. Switch to 2D to edit on the plan.'
+      : 'This browser can’t show the 3D view, because WebGL is off or not supported.';
+    $('zoomLabel').hidden = showing3d;
+    $('view2d').setAttribute('aria-pressed', String(!showing3d));
+    $('view3d').setAttribute('aria-pressed', String(showing3d));
+    render();
+    if (!showing3d) return;
+    // Start a little to one side of the front of the house.
+    const front = { south: 0, east: 1, north: 2, west: 3 }[state.frontSide] ?? 0;
+    boxView.reset(front * Math.PI / 2 + 0.5);
+  }
+  $('view2d').addEventListener('click', () => set3d(false));
+  $('view3d').addEventListener('click', () => set3d(true));
+  $('houseView').addEventListener('dblclick', () => set3d(true));
+
   // --- Color theme ------------------------------------------------------------
   // Dark is the default. index.html sets data-theme before the page paints, so
   // this only keeps the buttons in step and saves a change. The choice is a
@@ -3686,6 +3862,7 @@
     document.documentElement.dataset.theme = theme;
     $('themeLight').setAttribute('aria-pressed', String(theme === 'light'));
     $('themeDark').setAttribute('aria-pressed', String(theme === 'dark'));
+    if (showing3d) render(); // The model's colors come from the theme.
     try {
       localStorage.setItem(THEME_KEY, theme);
     } catch (_) {
@@ -4057,7 +4234,8 @@
   // counts once.
   document.addEventListener('keydown', e => {
     if (!['Delete', 'Backspace'].includes(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!$('confirmOverlay').hidden) return;
+    // Nothing on the plan can be seen in 3D, so nothing should be removed by a key.
+    if (showing3d || !$('confirmOverlay').hidden) return;
     const focused = document.activeElement;
     if (focused?.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select')) return;
 
@@ -4142,7 +4320,7 @@
   });
 
   // ==========================================================================
-  // 10. Export, import, and print
+  // 11. Export, import, and print
   // ==========================================================================
 
   $('exportLayout').addEventListener('click', () => {
@@ -4341,6 +4519,7 @@
       renderPlan(model);
       const clone = svg.cloneNode(true);
       clone.removeAttribute('id');
+      clone.removeAttribute('hidden'); // The plan is hidden while the 3D view is open.
       clone.removeAttribute('tabindex');
       drawPrintMarks(openings, floor, clone);
       clone.setAttribute('style', `display:block;width:auto;height:100%;max-width:100%;aspect-ratio:${ratio};margin:0 auto`);
@@ -4388,7 +4567,7 @@
   });
 
   // ==========================================================================
-  // 11. Start-up
+  // 12. Start-up
   // ==========================================================================
 
   render();

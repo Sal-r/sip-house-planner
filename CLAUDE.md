@@ -4,7 +4,8 @@ A browser-based floor plan tool for concept planning SIP houses, tiny houses, an
 
 ## Files
 
-- `index.html`, `styles.css`, `app.js`: the whole app. `app.js` is one file.
+- `index.html`, `styles.css`, `app.js`: the app. `app.js` is one file, except for the 3D drawing.
+- `view3d.js`: draws a list of boxes with plain WebGL (no library) and handles turning and zooming. It knows nothing about houses. Section 7 of `app.js` turns the plan into boxes.
 - `templates/`: the default layout (`default-layout.json`) and the Extreme Panels starter plans. Each is a normal exported layout.
 - `README.md`: user-facing docs. `TEST-CHECKLIST.md`: the manual test pass.
 - `tests/smoke.js`: a quick automated check for developers. The app never loads it.
