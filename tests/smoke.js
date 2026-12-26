@@ -230,6 +230,24 @@ async function main() {
     await page.waitForTimeout(200);
     return (await page.locator('.print-page').count()) >= 2;
   });
+  await check('Print / PDF lists a window under the room behind it, even when the room sits off the wall', async () => {
+    await page.selectOption('#templateSelect', templates[0]);
+    await confirmIfAsked();
+    await page.waitForTimeout(250);
+    await page.click('#printPlan');
+    const rows = await page.$$eval('.print-table:last-of-type tbody tr', all => all.map(row => [...row.cells].map(cell => cell.textContent)));
+    return rows.filter(cells => cells[2] === 'Kitchen').length === 2;
+  });
+  await check('Print / PDF lists every doorway and window, with matching marks on the plans', async () => {
+    const layout = await saved();
+    const texts = selector => page.$$eval(selector, cells => cells.map(cell => cell.textContent).sort());
+    const listed = await texts('.print-table tbody td:first-child');
+    const drawn = await texts('.print-plan .print-mark-text');
+    return listed.length === layout.doors.length + layout.windows.length
+      && new Set(listed).size === listed.length
+      && JSON.stringify(listed) === JSON.stringify(drawn)
+      && (await page.locator('#plan .print-mark').count()) === 0;
+  });
 
   // --- The desktop notice ------------------------------------------------------
 
@@ -564,6 +582,47 @@ async function main() {
     await page.keyboard.press('Delete');
     const removedSecond = !(await saved()).items.some(i => i.id === second.id);
     return names.get(first.id) === 'Renamed' && names.get(second.id) === second.name && removedSecond;
+  });
+
+  // --- 3D view ----------------------------------------------------------------
+
+  await openApp();
+  const modelPicture = async () => (await page.locator('#houseView').screenshot()).toString('base64');
+  await check('the 3D view draws the house and changes with the wall height', async () => {
+    await page.click('#view3d');
+    const planHidden = !(await page.isVisible('#plan'));
+    const before = await modelPicture();
+    await goStep(1);
+    await setField('wallHeight', 168);
+    const taller = await modelPicture();
+    await page.click('#undo');
+    return planHidden && before.length > 5000 && taller !== before && (await modelPicture()) === before;
+  });
+  await check('the 3D view turns, zooms, and resets', async () => {
+    const start = await modelPicture();
+    await dragBy(await page.locator('#houseView').boundingBox().then(b => ({ x: b.x + 200, y: b.y + 200 })), 80, 30);
+    const turned = await modelPicture();
+    await page.click('#zoomIn');
+    const zoomed = await modelPicture();
+    await page.dblclick('#houseView');
+    return turned !== start && zoomed !== turned && (await modelPicture()) === start;
+  });
+  await check('Delete does nothing in 3D, and printing from 3D still prints the plans', async () => {
+    await page.click('#view2d');
+    await page.locator('#plan [data-item]').first().click();
+    await page.click('#view3d');
+    const before = await counts();
+    await page.keyboard.press('Delete');
+    await page.click('#printPlan');
+    const hiddenPlans = await page.locator('.print-plan svg[hidden]').count();
+    await page.click('#view2d');
+    return sameCounts(before, await counts()) && hiddenPlans === 0 && (await page.isVisible('#plan'));
+  });
+  await check('without WebGL the plan stays and a note explains why', async () => {
+    await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+    await page.reload();
+    await page.click('#view3d');
+    return (await page.isVisible('#plan')) && (await page.textContent('#view3dHint')).includes('WebGL');
   });
 
   await browser.close();

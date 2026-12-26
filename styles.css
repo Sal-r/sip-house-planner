@@ -109,6 +109,13 @@
   --plan-front-text: #88652e;
   --plan-room-dim: #5b7a83;
 
+  /* 3D view */
+  --model-wall: #f6f2e9;
+  --model-partition: #dde5e6;
+  --model-slab: #b9c4c4;
+  --model-glass: #6fb7d6;
+  --model-door: #cd8741;
+
   /* Room fills by room type. */
   --room-social: #fff1b3;
   --room-private: #e3d5f2;
@@ -197,6 +204,11 @@
     --plan-dim-text: #34474c;
     --plan-entrance-text: #5f3c18;
     --plan-front-text: #56401d;
+    --model-wall: #e9e4d8;
+    --model-partition: #ced8da;
+    --model-slab: #7f9096;
+    --model-glass: #4f9dbf;
+    --model-door: #b8742f;
 
     /* Room fills blended 30% toward the sheet, so the brightest pastels (yellow
        especially) no longer glare. The size text under each room name is darker
@@ -682,6 +694,15 @@ input:disabled, select:disabled { background: var(--field-disabled-bg); color: v
 /* Size is set inline by app.js so the plan fits the scroll box at any zoom. */
 #plan { display: block; touch-action: none; }
 #plan.tap-only { touch-action: pan-x pan-y pinch-zoom; }
+
+/* 3D view: it fills the same box as the plan, with a short hint under it. */
+.house-view { display: block; width: 100%; height: calc(100% - 30px); cursor: grab; touch-action: none; }
+.house-view:active { cursor: grabbing; }
+@media (max-width: 800px) {
+  .house-view { height: calc(100% - 52px); } /* The hint wraps onto two lines. */
+}
+.house-view:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.view-3d-hint { margin: 10px 0 0; color: var(--plan-dim-text); font-size: .78rem; text-align: center; }
 
 .plan-resize {
   display: grid;
@@ -1277,14 +1298,14 @@ svg.tap-only .interior-door { cursor: pointer; }
   .findings { grid-column: 11 / 17; }
 }
 
-/* 13. Print: only the per-floor sheets built by app.js are printed */
+/* 13. Print: only the sheets built by app.js are printed */
 .print-sheets { display: none; }
 
 @page { size: letter landscape; margin: .4in; }
 
 @media print {
   body > *:not(#printSheets) { display: none !important; }
-  body { background: #fff; }
+  :root, body { background: #fff; }
   .print-sheets {
     display: block;
     color: var(--ink);
@@ -1323,4 +1344,15 @@ svg.tap-only .interior-door { cursor: pointer; }
   .print-rooms li { margin-bottom: 2px; break-inside: avoid; }
   .print-rooms strong { color: var(--ink); }
   .print-note { margin: 4px 0 0; color: #7a8e93; font-size: 7pt; }
+  /* Marks that tie each doorway and window on the plan to its row in the list */
+  svg .print-mark { fill: var(--surface); stroke: var(--ink); stroke-width: .07; }
+  svg .print-mark-text { fill: var(--ink); font-size: .55px; font-weight: 750; text-anchor: middle; }
+  /* This page grows with its lists, so a long one continues on another sheet. */
+  .print-openings { display: block; height: auto; }
+  .print-table { width: 100%; margin-bottom: 12px; border-collapse: collapse; font-size: 8pt; }
+  .print-table caption { padding: 4px 0; color: var(--ink); font-size: 10pt; font-weight: 750; text-align: left; }
+  .print-table th { border-bottom: 1px solid var(--navy); color: #3c5c66; }
+  .print-table td { border-bottom: 1px solid var(--line); }
+  .print-table th, .print-table td { padding: 2.5px 8px 2.5px 0; text-align: left; vertical-align: top; }
+  .print-table tr { break-inside: avoid; }
 }

@@ -33,6 +33,7 @@
     }
   </script>
   <link rel="stylesheet" href="./styles.css">
+  <script defer src="./view3d.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -118,6 +119,9 @@
             <label class="layer-toggle"><input id="showItems" type="checkbox" checked> Show Items</label>
             <span class="legend-square" aria-hidden="true"></span>
             <span id="gridLegend">1 square = 1′</span>
+            <span class="unit-toggle" role="group" aria-label="View">
+              <button id="view2d" type="button" aria-pressed="true" title="Floor plan">2D</button><button id="view3d" type="button" aria-pressed="false" title="See the house in 3D">3D</button>
+            </span>
             <span class="unit-toggle" role="group" aria-label="Units">
               <button id="unitsImperial" type="button" aria-pressed="true" title="Feet and inches">ft</button><button id="unitsMetric" type="button" aria-pressed="false" title="Meters and centimeters">m</button>
             </span>
@@ -127,6 +131,8 @@
         <p id="templateCredit" class="template-credit" hidden></p>
         <div class="plan-scroll">
           <svg id="plan" role="group" aria-label="Editable scaled floor plan" tabindex="0"></svg>
+          <canvas id="houseView" class="house-view" role="img" aria-label="3D view of the house. Use the arrow keys to turn it, and plus or minus to zoom." tabindex="0" hidden></canvas>
+          <p id="view3dHint" class="view-3d-hint" hidden></p>
         </div>
         <div id="planResize" class="plan-resize" role="separator" aria-orientation="horizontal" aria-label="Resize plan area" tabindex="0" title="Drag to resize. Double-click to fit the whole plan."></div>
         <p class="plan-note">Room dimensions are nominal plan boxes and all areas are approximate. Rooms, doorways, windows, and items snap to <span id="snapLabel">3″</span> steps. Walls consume space inside them; the area figures subtract the drawn walls approximately. Concept sketch only. Drag the bar under the plan to resize it; double-click the bar to fit the plan to the full width. At 100% zoom the plan scales to fit the box.</p>

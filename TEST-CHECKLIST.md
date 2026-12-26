@@ -198,6 +198,14 @@ Run through this after deploying (or locally with Start-Planner.bat). Test once 
 - [ ] Zoom out stops at 50% and zoom in stops at 250%.
 - [ ] Dragging the bar under the plan resizes it; double-clicking fits the plan; the size is remembered after refresh.
 
+## 3D view
+- [ ] The 3D button swaps the plan for a model of the open floor, seen from the front of the house. 2D brings the plan back as it was.
+- [ ] Walls, windows (with sill and top heights), doorways with wall above them, and entrance doors match the plan, and the model is not mirrored.
+- [ ] Changing a size, a height, or the footprint in the side panel, and Undo, update the model right away. The Basement and Second Floor tabs show their own floor, and the second floor sits on the main floor.
+- [ ] Drag turns it, scroll and the + and − buttons zoom, Shift + drag moves it, and double-click resets it. With the model focused, the arrow keys, + and − work too. On a phone, one finger turns it and two fingers zoom and move it.
+- [ ] Delete and R do nothing while the 3D view is open. Print / PDF from the 3D view still prints the floor plans.
+- [ ] The colors are readable in both themes. In a browser without WebGL, the 3D button leaves the plan showing and says why.
+
 ## Keyboard
 - [ ] Tab reaches the rooms on the plan and shows a dashed blue edge on the focused one.
 - [ ] Arrow keys move the focused room, doorway, window, or item 3″ (5 cm in metric) repeatedly and focus stays on it. Shift + arrows moves 1′ (25 cm).
@@ -226,6 +234,8 @@ Run through this after deploying (or locally with Start-Planner.bat). Test once 
 - [ ] In the dark theme the plan sits on a muted gray sheet and the six room colors are softer than in the light theme, but still easy to tell apart. Room names and the size text under them are easy to read, and the dimension, ENTRANCE, and FRONT OF HOUSE labels are too. Walls and items keep their colors. In the light theme the sheet and room colors are the original ones.
 - [ ] Changing a room's Type changes its color in both themes. A room from an imported file with an unknown type draws as Utility / Storage.
 - [ ] Print / PDF is light even when the app is dark.
+- [ ] Print / PDF ends with a Doors & Windows page. Every doorway and window has one row, and its mark (D1, W1) is on the right opening on the floor plan pages. The marks never show on screen.
+- [ ] The list uses the chosen units, and a long list continues on another page with its headings repeated. A plan with no doorways or windows prints no such page.
 - [ ] With browser storage blocked, the page still loads dark and the switch still works for that visit.
 - [ ] On a phone the sun and moon buttons are the first row of the Menu, and the top bar stays on one line.
 - [ ] Text in both themes is readable: panels, inputs, dropdowns, checks (warning and error), the confirmation dialog, and disabled controls.
