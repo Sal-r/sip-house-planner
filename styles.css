@@ -933,6 +933,12 @@ svg .room:hover { filter: brightness(.97); }
 svg .room.selected { stroke: var(--selected); stroke-width: .32; }
 svg .room.path-room { stroke: #4b9d9b; stroke-dasharray: .35 .25; }
 svg .room.path-room.selected { stroke: var(--selected); }
+/* Edges of the picked room. The strips are a fixed width on screen, so they are as easy to grab at any zoom. */
+svg .resize-strip { stroke: transparent; stroke-width: 14px; vector-effect: non-scaling-stroke; pointer-events: stroke; }
+svg .resize-grip { fill: var(--surface); stroke: var(--selected); stroke-width: .12; }
+svg .resize-grip:hover { fill: var(--selected); }
+svg .resize-north, svg .resize-south { cursor: ns-resize; }
+svg .resize-east, svg .resize-west { cursor: ew-resize; }
 svg .room-label { fill: #1d3c47; font-weight: 750; pointer-events: none; }
 svg .room-dim { fill: var(--plan-room-dim); pointer-events: none; }
 
@@ -1163,6 +1169,7 @@ svg.tap-only .interior-door { cursor: pointer; }
   .move-toggle { display: flex; }
   .hint-touch { display: inline; }
   .hint-mouse { display: none; }
+  svg .resize-strip { stroke-width: 32px; }
 }
 
 /* Wide screens (1500px+): a 24-column dashboard.
