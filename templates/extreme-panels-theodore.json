@@ -19,130 +19,67 @@
     "frontSide": "south",
     "windows": [
       {
-        "id": "win-n1",
+        "id": "win-1",
         "floor": "main",
         "side": "north",
-        "offset": 5.5,
-        "width": 2.0
+        "offset": 15.25,
+        "width": 3
       },
       {
-        "id": "win-n2",
+        "id": "win-2",
         "floor": "main",
         "side": "north",
-        "offset": 11.0,
-        "width": 3.0
+        "offset": 23.5,
+        "width": 2
       },
       {
-        "id": "win-n3",
+        "id": "win-3",
         "floor": "main",
         "side": "north",
-        "offset": 15.0,
-        "width": 3.0
+        "offset": 32.25,
+        "width": 3
       },
       {
-        "id": "win-n4",
+        "id": "win-4",
         "floor": "main",
-        "side": "north",
-        "offset": 23.0,
-        "width": 2.0
+        "side": "west",
+        "offset": 12,
+        "width": 3
       },
       {
-        "id": "win-n5",
+        "id": "win-5",
         "floor": "main",
-        "side": "north",
-        "offset": 31.0,
-        "width": 3.0
+        "side": "west",
+        "offset": 21.5,
+        "width": 3
       },
       {
-        "id": "win-n6",
+        "id": "win-6",
         "floor": "main",
-        "side": "north",
+        "side": "south",
+        "offset": 2.5,
+        "width": 5
+      },
+      {
+        "id": "win-7",
+        "floor": "main",
+        "side": "south",
+        "offset": 12.25,
+        "width": 5
+      },
+      {
+        "id": "win-8",
+        "floor": "main",
+        "side": "south",
+        "offset": 26,
+        "width": 2
+      },
+      {
+        "id": "win-9",
+        "floor": "main",
+        "side": "south",
         "offset": 35.5,
-        "width": 3.0
-      },
-      {
-        "id": "win-w1",
-        "floor": "main",
-        "side": "west",
-        "offset": 11.0,
-        "width": 2.5
-      },
-      {
-        "id": "win-w2",
-        "floor": "main",
-        "side": "west",
-        "offset": 15.0,
-        "width": 2.5
-      },
-      {
-        "id": "win-w3",
-        "floor": "main",
-        "side": "west",
-        "offset": 22.0,
-        "width": 3.0
-      },
-      {
-        "id": "win-s1",
-        "floor": "main",
-        "side": "south",
-        "offset": 2.0,
-        "width": 3.0
-      },
-      {
-        "id": "win-s2",
-        "floor": "main",
-        "side": "south",
-        "offset": 6.0,
-        "width": 3.0
-      },
-      {
-        "id": "win-s3",
-        "floor": "main",
-        "side": "south",
-        "offset": 11.5,
-        "width": 4.0
-      },
-      {
-        "id": "win-s4",
-        "floor": "main",
-        "side": "south",
-        "offset": 16.0,
-        "width": 2.5
-      },
-      {
-        "id": "win-s5",
-        "floor": "main",
-        "side": "south",
-        "offset": 24.0,
-        "width": 2.0
-      },
-      {
-        "id": "win-s6",
-        "floor": "main",
-        "side": "south",
-        "offset": 31.0,
-        "width": 4.0
-      },
-      {
-        "id": "win-s7",
-        "floor": "main",
-        "side": "south",
-        "offset": 36.0,
-        "width": 3.0
-      },
-      {
-        "id": "win-e1",
-        "floor": "main",
-        "side": "east",
-        "offset": 4.0,
-        "width": 3.0
-      },
-      {
-        "id": "win-e2",
-        "floor": "main",
-        "side": "east",
-        "offset": 20.0,
-        "width": 3.0
+        "width": 3
       }
     ],
     "selectedWindow": null,
@@ -153,8 +90,8 @@
         "id": "door-back",
         "roomId": "laundry",
         "side": "north",
-        "offset": 1.0,
-        "width": 3.0,
+        "offset": 1,
+        "width": 3,
         "hinge": "start",
         "swing": "in"
       },
@@ -162,26 +99,44 @@
         "id": "door-laundry",
         "roomId": "laundry",
         "side": "south",
-        "offset": 3.0,
-        "width": 3.0,
+        "offset": 2.75,
+        "width": 3,
         "hinge": "start",
-        "swing": "in"
+        "swing": "none"
       },
       {
         "id": "door-front",
         "roomId": "living",
         "side": "south",
-        "offset": 9.5,
-        "width": 3.0,
-        "hinge": "start",
+        "offset": 9,
+        "width": 3,
+        "hinge": "end",
         "swing": "in"
       },
       {
         "id": "door-bed3",
-        "roomId": "bed3",
+        "roomId": "bed3-entry",
         "side": "east",
-        "offset": 8.0,
-        "width": 3.0,
+        "offset": 8,
+        "width": 3,
+        "hinge": "end",
+        "swing": "in"
+      },
+      {
+        "id": "door-closet-3",
+        "roomId": "closet-3",
+        "side": "north",
+        "offset": 0.5,
+        "width": 4,
+        "hinge": "start",
+        "swing": "none"
+      },
+      {
+        "id": "door-linen-1",
+        "roomId": "linen-1",
+        "side": "south",
+        "offset": 0.75,
+        "width": 1.5,
         "hinge": "start",
         "swing": "out"
       },
@@ -189,9 +144,9 @@
         "id": "door-bath-1",
         "roomId": "bath-1",
         "side": "south",
-        "offset": 5.5,
-        "width": 2.5,
-        "hinge": "start",
+        "offset": 2.5,
+        "width": 3,
+        "hinge": "end",
         "swing": "out"
       },
       {
@@ -199,36 +154,64 @@
         "roomId": "bed2",
         "side": "west",
         "offset": 7.25,
-        "width": 3.0,
+        "width": 3,
+        "hinge": "end",
+        "swing": "in"
+      },
+      {
+        "id": "door-closet-2",
+        "roomId": "closet-2",
+        "side": "north",
+        "offset": 0.5,
+        "width": 4,
         "hinge": "start",
-        "swing": "out"
+        "swing": "none"
       },
       {
         "id": "door-bed1",
-        "roomId": "bed1",
+        "roomId": "bed1-entry",
         "side": "west",
-        "offset": 1.0,
-        "width": 3.0,
+        "offset": 0.5,
+        "width": 3,
         "hinge": "start",
-        "swing": "out"
+        "swing": "in"
+      },
+      {
+        "id": "door-closet-1",
+        "roomId": "closet-1",
+        "side": "south",
+        "offset": 0.5,
+        "width": 4,
+        "hinge": "start",
+        "swing": "none"
       },
       {
         "id": "door-utility",
         "roomId": "utility",
         "side": "north",
-        "offset": 1.5,
-        "width": 2.5,
+        "offset": 1,
+        "width": 4.25,
+        "hinge": "start",
+        "swing": "out",
+        "bifold": true
+      },
+      {
+        "id": "door-linen-2",
+        "roomId": "linen-2",
+        "side": "west",
+        "offset": 0.5,
+        "width": 2,
         "hinge": "start",
         "swing": "out"
       },
       {
         "id": "door-bath-2",
         "roomId": "bath-2",
-        "side": "west",
-        "offset": 1.0,
+        "side": "east",
+        "offset": 2.25,
         "width": 2.5,
-        "hinge": "start",
-        "swing": "out"
+        "hinge": "end",
+        "swing": "in"
       }
     ],
     "rooms": [
@@ -238,8 +221,8 @@
         "floor": "main",
         "x": 0.75,
         "y": 0.75,
-        "w": 9.0,
-        "h": 6.5,
+        "w": 9,
+        "h": 6,
         "kind": "utility",
         "wallMode": "enclosed"
       },
@@ -248,11 +231,17 @@
         "name": "Kitchen",
         "floor": "main",
         "x": 0.75,
-        "y": 7.25,
-        "w": 9.0,
-        "h": 11.0,
+        "y": 6.75,
+        "w": 9,
+        "h": 11.5,
         "kind": "social",
-        "wallMode": "open"
+        "wallMode": "enclosed",
+        "walls": {
+          "north": true,
+          "east": true,
+          "south": false,
+          "west": true
+        }
       },
       {
         "id": "dining",
@@ -260,8 +249,8 @@
         "floor": "main",
         "x": 0.75,
         "y": 18.25,
-        "w": 9.0,
-        "h": 9.0,
+        "w": 9,
+        "h": 9,
         "kind": "social",
         "wallMode": "open"
       },
@@ -271,9 +260,43 @@
         "floor": "main",
         "x": 9.75,
         "y": 0.75,
-        "w": 10.0,
-        "h": 12.0,
+        "w": 5.25,
+        "h": 9.25,
         "kind": "private",
+        "wallMode": "enclosed",
+        "walls": {
+          "north": true,
+          "east": false,
+          "south": true,
+          "west": true
+        }
+      },
+      {
+        "id": "bed3-entry",
+        "name": "Bedroom #3 Entry",
+        "floor": "main",
+        "x": 15,
+        "y": 0.75,
+        "w": 4.75,
+        "h": 12,
+        "kind": "private",
+        "wallMode": "enclosed",
+        "walls": {
+          "north": true,
+          "east": true,
+          "south": true,
+          "west": false
+        }
+      },
+      {
+        "id": "closet-3",
+        "name": "Closet",
+        "floor": "main",
+        "x": 9.75,
+        "y": 10,
+        "w": 5.25,
+        "h": 2.75,
+        "kind": "utility",
         "wallMode": "enclosed"
       },
       {
@@ -282,7 +305,7 @@
         "floor": "main",
         "x": 9.75,
         "y": 12.75,
-        "w": 13.0,
+        "w": 13,
         "h": 14.5,
         "kind": "social",
         "wallMode": "enclosed",
@@ -294,15 +317,49 @@
         }
       },
       {
-        "id": "bath-1",
-        "name": "Bath",
+        "id": "tub-alcove",
+        "name": "Tub",
         "floor": "main",
         "x": 19.75,
         "y": 0.75,
-        "w": 9.0,
-        "h": 7.0,
+        "w": 3,
+        "h": 5,
         "kind": "wet",
+        "wallMode": "enclosed",
+        "walls": {
+          "north": true,
+          "east": false,
+          "south": true,
+          "west": true
+        }
+      },
+      {
+        "id": "linen-1",
+        "name": "Linen Closet",
+        "floor": "main",
+        "x": 19.75,
+        "y": 5.75,
+        "w": 3,
+        "h": 1.5,
+        "kind": "utility",
         "wallMode": "enclosed"
+      },
+      {
+        "id": "bath-1",
+        "name": "Bath",
+        "floor": "main",
+        "x": 22.75,
+        "y": 0.75,
+        "w": 6,
+        "h": 6.5,
+        "kind": "wet",
+        "wallMode": "enclosed",
+        "walls": {
+          "north": true,
+          "east": true,
+          "south": true,
+          "west": false
+        }
       },
       {
         "id": "bed2",
@@ -311,8 +368,30 @@
         "x": 28.75,
         "y": 0.75,
         "w": 10.5,
-        "h": 11.0,
+        "h": 11,
         "kind": "private",
+        "wallMode": "enclosed"
+      },
+      {
+        "id": "closet-2",
+        "name": "Closet",
+        "floor": "main",
+        "x": 34.25,
+        "y": 11.75,
+        "w": 5,
+        "h": 2.25,
+        "kind": "utility",
+        "wallMode": "enclosed"
+      },
+      {
+        "id": "closet-1",
+        "name": "Closet",
+        "floor": "main",
+        "x": 34.25,
+        "y": 14,
+        "w": 5,
+        "h": 2.25,
+        "kind": "utility",
         "wallMode": "enclosed"
       },
       {
@@ -320,9 +399,9 @@
         "name": "Hallway",
         "floor": "main",
         "x": 19.75,
-        "y": 7.75,
-        "w": 9.0,
-        "h": 5.0,
+        "y": 7.25,
+        "w": 9,
+        "h": 5.5,
         "kind": "circulation",
         "wallMode": "open"
       },
@@ -332,8 +411,8 @@
         "floor": "main",
         "x": 22.75,
         "y": 12.75,
-        "w": 6.0,
-        "h": 3.0,
+        "w": 6,
+        "h": 2.75,
         "kind": "circulation",
         "wallMode": "open"
       },
@@ -342,142 +421,199 @@
         "name": "Utility",
         "floor": "main",
         "x": 22.75,
-        "y": 15.75,
-        "w": 6.0,
-        "h": 3.0,
+        "y": 15.5,
+        "w": 6,
+        "h": 3.25,
         "kind": "utility",
         "wallMode": "enclosed"
+      },
+      {
+        "id": "linen-2",
+        "name": "Linen Closet",
+        "floor": "main",
+        "x": 22.75,
+        "y": 18.75,
+        "w": 3,
+        "h": 3.25,
+        "kind": "utility",
+        "wallMode": "enclosed"
+      },
+      {
+        "id": "shower-alcove",
+        "name": "Shower",
+        "floor": "main",
+        "x": 25.75,
+        "y": 18.75,
+        "w": 3,
+        "h": 3.25,
+        "kind": "wet",
+        "wallMode": "enclosed",
+        "walls": {
+          "north": true,
+          "east": true,
+          "south": false,
+          "west": true
+        }
       },
       {
         "id": "bath-2",
         "name": "Bath",
         "floor": "main",
         "x": 22.75,
-        "y": 18.75,
-        "w": 6.0,
-        "h": 8.5,
+        "y": 22,
+        "w": 6,
+        "h": 5.25,
         "kind": "wet",
-        "wallMode": "enclosed"
+        "wallMode": "enclosed",
+        "walls": {
+          "north": false,
+          "east": true,
+          "south": true,
+          "west": true
+        }
+      },
+      {
+        "id": "bed1-entry",
+        "name": "Bedroom #1 Entry",
+        "floor": "main",
+        "x": 28.75,
+        "y": 11.75,
+        "w": 5.5,
+        "h": 4.5,
+        "kind": "private",
+        "wallMode": "enclosed",
+        "walls": {
+          "north": true,
+          "east": true,
+          "south": false,
+          "west": true
+        }
       },
       {
         "id": "bed1",
         "name": "Bedroom #1",
         "floor": "main",
         "x": 28.75,
-        "y": 11.75,
+        "y": 16.25,
         "w": 10.5,
-        "h": 15.5,
+        "h": 11,
         "kind": "private",
-        "wallMode": "enclosed"
+        "wallMode": "enclosed",
+        "walls": {
+          "north": false,
+          "east": true,
+          "south": true,
+          "west": true
+        }
       }
     ],
     "items": [
       {
-        "id": "washer-1",
+        "id": "washer",
         "name": "Washer / Dryer",
         "floor": "main",
         "x": 6.75,
-        "y": 1.5,
+        "y": 1.25,
         "w": 2.5,
         "h": 2.5
       },
       {
-        "id": "washer-2",
+        "id": "dryer",
         "name": "Washer / Dryer",
         "floor": "main",
         "x": 6.75,
-        "y": 4.25,
+        "y": 3.75,
         "w": 2.5,
         "h": 2.5
       },
       {
-        "id": "k-west",
+        "id": "base1",
         "name": "Base Cabinets",
         "floor": "main",
         "x": 0.75,
-        "y": 7.75,
-        "w": 2.0,
-        "h": 8.0
+        "y": 7,
+        "w": 2,
+        "h": 10
       },
       {
         "id": "fridge",
         "name": "Refrigerator",
         "floor": "main",
-        "x": 0.75,
-        "y": 15.75,
-        "w": 3.0,
-        "h": 2.25
+        "x": 7,
+        "y": 7.25,
+        "w": 2.5,
+        "h": 3
       },
       {
-        "id": "k-dish",
+        "id": "base2",
         "name": "Base Cabinets",
         "floor": "main",
-        "x": 7.0,
-        "y": 8.0,
+        "x": 7,
+        "y": 10.25,
         "w": 2.5,
-        "h": 3.5
+        "h": 2.5
       },
       {
         "id": "range",
         "name": "Stove / Range",
         "floor": "main",
-        "x": 7.0,
-        "y": 12.0,
+        "x": 7,
+        "y": 12.75,
         "w": 2.5,
         "h": 2.5
       },
       {
-        "id": "k-east",
+        "id": "base3",
         "name": "Base Cabinets",
         "floor": "main",
-        "x": 7.0,
-        "y": 14.5,
+        "x": 7,
+        "y": 15.25,
         "w": 2.5,
-        "h": 3.5
+        "h": 2.5
       },
       {
-        "id": "round-table",
+        "id": "table",
         "name": "Round Dining Table",
         "floor": "main",
-        "x": 2.5,
-        "y": 22.0,
-        "w": 4.5,
-        "h": 4.5
+        "x": 2,
+        "y": 21,
+        "w": 5.75,
+        "h": 5.75
       },
       {
         "id": "bed3",
         "name": "Bed - Queen",
         "floor": "main",
-        "x": 10.75,
-        "y": 0.75,
+        "x": 10,
+        "y": 2.5,
         "w": 6.75,
-        "h": 5.0
+        "h": 5
       },
       {
-        "id": "b1-tub",
+        "id": "tub",
         "name": "Tub",
         "floor": "main",
-        "x": 20.0,
+        "x": 20,
         "y": 0.75,
         "w": 2.5,
-        "h": 5.0
+        "h": 4.75
       },
       {
-        "id": "b1-toilet",
+        "id": "toilet-1",
         "name": "Toilet",
         "floor": "main",
-        "x": 23.75,
-        "y": 1.0,
+        "x": 23.5,
+        "y": 0.75,
         "w": 1.75,
         "h": 2.5
       },
       {
-        "id": "b1-vanity",
+        "id": "vanity-1",
         "name": "Vanity",
         "floor": "main",
-        "x": 25.5,
-        "y": 1.0,
-        "w": 3.0,
+        "x": 26,
+        "y": 0.75,
+        "w": 2.5,
         "h": 1.75
       },
       {
@@ -485,108 +621,90 @@
         "name": "Bed - Queen",
         "floor": "main",
         "x": 32.5,
-        "y": 0.75,
+        "y": 2.5,
         "w": 6.75,
-        "h": 5.0
+        "h": 5
       },
       {
         "id": "armchair",
         "name": "Armchair",
         "floor": "main",
-        "x": 10.25,
-        "y": 14.25,
+        "x": 10,
+        "y": 14,
         "w": 2.75,
-        "h": 2.75
+        "h": 3
       },
       {
         "id": "coffee",
         "name": "Coffee Table",
         "floor": "main",
-        "x": 13.5,
-        "y": 14.75,
-        "w": 3.0,
-        "h": 2.0
+        "x": 13.75,
+        "y": 15.25,
+        "w": 3.5,
+        "h": 2
       },
       {
         "id": "sofa",
         "name": "Sofa",
         "floor": "main",
-        "x": 10.5,
+        "x": 11.5,
         "y": 18.25,
-        "w": 9.0,
-        "h": 3.0
+        "w": 7.25,
+        "h": 3
       },
       {
         "id": "heater",
         "name": "Water Heater",
         "floor": "main",
         "x": 23.25,
-        "y": 16.25,
-        "w": 2.0,
-        "h": 2.0
+        "y": 16.5,
+        "w": 2,
+        "h": 2
       },
       {
         "id": "handler",
         "name": "Air Handler",
         "floor": "main",
-        "x": 25.5,
+        "x": 25.75,
         "y": 16.25,
         "w": 2.5,
         "h": 2.25
       },
       {
-        "id": "b2-shower",
+        "id": "shower",
         "name": "Shower",
         "floor": "main",
-        "x": 25.5,
-        "y": 19.25,
-        "w": 3.0,
-        "h": 3.0
+        "x": 26,
+        "y": 19,
+        "w": 2.5,
+        "h": 3
       },
       {
-        "id": "b2-vanity",
+        "id": "vanity-2",
         "name": "Vanity",
         "floor": "main",
-        "x": 23.25,
+        "x": 23,
         "y": 22.5,
         "w": 1.75,
-        "h": 3.0
+        "h": 2.25
       },
       {
-        "id": "b2-toilet",
+        "id": "toilet-2",
         "name": "Toilet",
         "floor": "main",
-        "x": 23.25,
-        "y": 25.5,
-        "w": 1.75,
+        "x": 23,
+        "y": 25.25,
+        "w": 2.5,
         "h": 1.75
-      },
-      {
-        "id": "closet-a",
-        "name": "Closet",
-        "floor": "main",
-        "x": 34.25,
-        "y": 12.0,
-        "w": 5.0,
-        "h": 1.5
-      },
-      {
-        "id": "closet-b",
-        "name": "Closet",
-        "floor": "main",
-        "x": 34.25,
-        "y": 14.0,
-        "w": 5.0,
-        "h": 2.5
       },
       {
         "id": "bed1",
         "name": "Bed - Queen",
         "floor": "main",
         "x": 32.5,
-        "y": 21.0,
+        "y": 18.75,
         "w": 6.75,
-        "h": 5.0
+        "h": 5
       }
     ],
     "fixtures": [],
