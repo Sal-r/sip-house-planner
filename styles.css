@@ -1277,14 +1277,14 @@ svg.tap-only .interior-door { cursor: pointer; }
   .findings { grid-column: 11 / 17; }
 }
 
-/* 13. Print: only the per-floor sheets built by app.js are printed */
+/* 13. Print: only the sheets built by app.js are printed */
 .print-sheets { display: none; }
 
 @page { size: letter landscape; margin: .4in; }
 
 @media print {
   body > *:not(#printSheets) { display: none !important; }
-  body { background: #fff; }
+  html, body { background: #fff; }
   .print-sheets {
     display: block;
     color: var(--ink);
@@ -1323,4 +1323,15 @@ svg.tap-only .interior-door { cursor: pointer; }
   .print-rooms li { margin-bottom: 2px; break-inside: avoid; }
   .print-rooms strong { color: var(--ink); }
   .print-note { margin: 4px 0 0; color: #7a8e93; font-size: 7pt; }
+  /* Marks that tie each doorway and window on the plan to its row in the list */
+  svg .print-mark { fill: var(--surface); stroke: var(--ink); stroke-width: .07; }
+  svg .print-mark-text { fill: var(--ink); font-size: .55px; font-weight: 750; text-anchor: middle; }
+  /* This page grows with its lists, so a long one continues on another sheet. */
+  .print-openings { display: block; height: auto; }
+  .print-table { width: 100%; margin-bottom: 12px; border-collapse: collapse; font-size: 8pt; }
+  .print-table caption { padding: 4px 0; color: var(--ink); font-size: 10pt; font-weight: 750; text-align: left; }
+  .print-table th { border-bottom: 1px solid var(--navy); color: #3c5c66; }
+  .print-table td { border-bottom: 1px solid var(--line); }
+  .print-table th, .print-table td { padding: 2.5px 8px 2.5px 0; text-align: left; vertical-align: top; }
+  .print-table tr { break-inside: avoid; }
 }

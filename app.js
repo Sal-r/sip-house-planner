@@ -4182,7 +4182,139 @@
     }, $('importLayout'));
   });
 
-  /** Builds one print page per floor (letter, landscape) in #printSheets. */
+  /**
+   * The room just inside a window. A room can sit a few inches off the wall, so
+   * this looks a foot in from it, and falls back to the nearest room on the wall.
+   */
+  function roomInsideWindow(win) {
+    const { rect } = windowGeometry(win);
+    const middle = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+    const depth = state.exteriorWall / 2 + 1;
+    if (win.side === 'north') middle.y += depth;
+    else if (win.side === 'south') middle.y -= depth;
+    else if (win.side === 'west') middle.x += depth;
+    else middle.x -= depth;
+    return roomUnderItem({ ...middle, w: 0, h: 0, floor: win.floor }) || roomBesideWindow(win);
+  }
+
+  /**
+   * The doorways and windows in the order they are listed in print, each with
+   * the mark that ties its row to the plan (D1, D2, W1, W2). Numbers run through
+   * the whole house, so no mark is used twice.
+   */
+  function printOpenings() {
+    const floors = floorOrder();
+    const doors = floors.flatMap(floor => state.rooms
+      .filter(room => room.floor === floor)
+      .flatMap(room => state.doors.filter(d => d.roomId === room.id).map(door => ({ door, room, floor }))));
+    const windows = floors.flatMap(floor => state.windows
+      .filter(w => w.floor === floor)
+      .sort((a, b) => SIDES.indexOf(a.side) - SIDES.indexOf(b.side) || a.offset - b.offset)
+      .map(win => ({ win, room: roomInsideWindow(win), floor })));
+    return {
+      doors: doors.map((entry, i) => ({ ...entry, mark: `D${i + 1}` })),
+      windows: windows.map((entry, i) => ({ ...entry, mark: `W${i + 1}` })),
+    };
+  }
+
+  function drawPrintMark(x, y, mark, parent) {
+    element('circle', { cx: x, cy: y, r: 0.55, class: 'print-mark' }, parent);
+    label(x, y + 0.2, mark, 'print-mark-text', parent);
+  }
+
+  /** Puts each doorway's and window's mark in the middle of its opening on a printed plan. */
+  function drawPrintMarks(openings, floor, plan) {
+    for (const { door, mark } of openings.doors.filter(entry => entry.floor === floor)) {
+      const g = doorGeometry(door);
+      drawPrintMark((g.start.x + g.end.x) / 2, (g.start.y + g.end.y) / 2, mark, plan);
+    }
+    for (const { win, mark } of openings.windows.filter(entry => entry.floor === floor)) {
+      const { rect } = windowGeometry(win);
+      drawPrintMark(rect.x + rect.w / 2, rect.y + rect.h / 2, mark, plan);
+    }
+  }
+
+  function doorTypeText(door) {
+    const use = entranceSide(door) ? 'Entrance, ' : '';
+    if (door.swing === 'none') return `${use}${use ? 'cased' : 'Cased'} opening (no door)`;
+    const direction = door.swing === 'out' ? 'out of' : 'into';
+    const action = door.bifold ? 'bifold, folds' : 'swings';
+    return `${use}${use ? action : capitalize(action)} ${direction} room`;
+  }
+
+  /** How far an opening is from the end of its wall, with the end it is measured from. */
+  const fromEndText = (offset, side) => `${fmtLength(offset)} from ${isHorizontalSide(side) ? 'left' : 'top'}`;
+
+  function printHeader(titleText, metaText) {
+    const head = document.createElement('header');
+    head.className = 'print-head';
+    const title = document.createElement('h1');
+    title.textContent = titleText;
+    const meta = document.createElement('p');
+    meta.textContent = metaText;
+    head.append(title, meta);
+    return head;
+  }
+
+  /** A titled table. Each row is a list of cell texts, one for each heading. */
+  function printTable(titleText, headings, rows) {
+    const table = document.createElement('table');
+    table.className = 'print-table';
+    const caption = table.createCaption();
+    caption.textContent = titleText;
+    const headRow = table.createTHead().insertRow();
+    for (const heading of headings) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = heading;
+      headRow.append(cell);
+    }
+    const body = table.createTBody();
+    for (const cells of rows) {
+      const row = body.insertRow();
+      for (const text of cells) row.insertCell().textContent = text;
+    }
+    return table;
+  }
+
+  /** The Doors & Windows page. It runs onto another sheet when the lists are long. */
+  function buildOpeningsPage(openings, date) {
+    const page = document.createElement('section');
+    page.className = 'print-page print-openings';
+    page.append(printHeader('Doors & Windows', `SIP House Planner · Marks match the floor plans · ${date}`));
+
+    if (openings.doors.length) {
+      page.append(printTable(
+        `Doorways (${openings.doors.length})`,
+        ['Mark', 'Floor', 'Room', 'Room Wall', 'Position on Room Wall', 'Width', 'Height', 'Type'],
+        openings.doors.map(({ door, room, floor, mark }) => [
+          mark, floorName(floor), room.name, SIDE_LABEL[door.side], fromEndText(door.offset, door.side),
+          fmtInches(door.width), fmtInches(doorHead(door)), doorTypeText(door),
+        ]),
+      ));
+    }
+    if (openings.windows.length) {
+      page.append(printTable(
+        `Windows (${openings.windows.length})`,
+        ['Mark', 'Floor', 'Room', 'House Wall', 'Position on House Wall', 'Width', 'Height', 'Sill Above Floor', 'Top Above Floor'],
+        openings.windows.map(({ win, room, floor, mark }) => [
+          mark, floorName(floor), room ? room.name : 'None', SIDE_LABEL[win.side], fromEndText(win.offset, win.side),
+          fmtInches(win.width), fmtInches(windowHead(win) - windowSill(win)), fmtInches(windowSill(win)), fmtInches(windowHead(win)),
+        ]),
+      ));
+    }
+
+    const note = document.createElement('p');
+    note.className = 'print-note';
+    note.textContent = 'Concept sizes as drawn, not rough openings. Left, right, top, and bottom are as seen on the plan. Confirm every size with your builder or engineer before ordering.';
+    page.append(note);
+    return page;
+  }
+
+  /**
+   * Builds the pages to print (letter, landscape) in #printSheets: one for each
+   * floor, then the list of doorways and windows if there are any.
+   */
   function buildPrintSheets() {
     const host = $('printSheets');
     host.replaceChildren();
@@ -4202,6 +4334,7 @@
 
     const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
     const ratio = `${planBounds().w}/${planBounds().h}`;
+    const openings = printOpenings();
     for (const floor of floorOrder()) {
       state.floor = floor;
       const model = wallModel(floor);
@@ -4209,18 +4342,13 @@
       const clone = svg.cloneNode(true);
       clone.removeAttribute('id');
       clone.removeAttribute('tabindex');
+      drawPrintMarks(openings, floor, clone);
       clone.setAttribute('style', `display:block;width:auto;height:100%;max-width:100%;aspect-ratio:${ratio};margin:0 auto`);
 
       const page = document.createElement('section');
       page.className = 'print-page';
 
-      const head = document.createElement('header');
-      head.className = 'print-head';
-      const title = document.createElement('h1');
-      title.textContent = floorName(floor);
-      const meta = document.createElement('p');
-      meta.textContent = `SIP House Planner · ${fmtSize(state.width, state.depth)} footprint · approx. ${fmtArea(Math.max(0, model.shellArea - model.partitionArea))} after walls · ${fmtLength(wallHeight(floor))} walls · ${date}`;
-      head.append(title, meta);
+      const head = printHeader(floorName(floor), `SIP House Planner · ${fmtSize(state.width, state.depth)} footprint · approx. ${fmtArea(Math.max(0, model.shellArea - model.partitionArea))} after walls · ${fmtLength(wallHeight(floor))} walls · ${date}`);
 
       const plan = document.createElement('div');
       plan.className = 'print-plan';
@@ -4244,6 +4372,7 @@
       page.append(head, plan, list, note);
       host.append(page);
     }
+    if (openings.doors.length || openings.windows.length) host.append(buildOpeningsPage(openings, date));
 
     state.floor = keep.floor;
     state.selectedWindow = keep.window;

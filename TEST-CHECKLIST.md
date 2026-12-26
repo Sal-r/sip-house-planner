@@ -226,6 +226,8 @@ Run through this after deploying (or locally with Start-Planner.bat). Test once 
 - [ ] In the dark theme the plan sits on a muted gray sheet and the six room colors are softer than in the light theme, but still easy to tell apart. Room names and the size text under them are easy to read, and the dimension, ENTRANCE, and FRONT OF HOUSE labels are too. Walls and items keep their colors. In the light theme the sheet and room colors are the original ones.
 - [ ] Changing a room's Type changes its color in both themes. A room from an imported file with an unknown type draws as Utility / Storage.
 - [ ] Print / PDF is light even when the app is dark.
+- [ ] Print / PDF ends with a Doors & Windows page. Every doorway and window has one row, and its mark (D1, W1) is on the right opening on the floor plan pages. The marks never show on screen.
+- [ ] The list uses the chosen units, and a long list continues on another page with its headings repeated. A plan with no doorways or windows prints no such page.
 - [ ] With browser storage blocked, the page still loads dark and the switch still works for that visit.
 - [ ] On a phone the sun and moon buttons are the first row of the Menu, and the top bar stays on one line.
 - [ ] Text in both themes is readable: panels, inputs, dropdowns, checks (warning and error), the confirmation dialog, and disabled controls.

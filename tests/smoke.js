@@ -230,6 +230,24 @@ async function main() {
     await page.waitForTimeout(200);
     return (await page.locator('.print-page').count()) >= 2;
   });
+  await check('Print / PDF lists a window under the room behind it, even when the room sits off the wall', async () => {
+    await page.selectOption('#templateSelect', templates[0]);
+    await confirmIfAsked();
+    await page.waitForTimeout(250);
+    await page.click('#printPlan');
+    const rows = await page.$$eval('.print-table:last-of-type tbody tr', all => all.map(row => [...row.cells].map(cell => cell.textContent)));
+    return rows.filter(cells => cells[2] === 'Kitchen').length === 2;
+  });
+  await check('Print / PDF lists every doorway and window, with matching marks on the plans', async () => {
+    const layout = await saved();
+    const texts = selector => page.$$eval(selector, cells => cells.map(cell => cell.textContent).sort());
+    const listed = await texts('.print-table tbody td:first-child');
+    const drawn = await texts('.print-plan .print-mark-text');
+    return listed.length === layout.doors.length + layout.windows.length
+      && new Set(listed).size === listed.length
+      && JSON.stringify(listed) === JSON.stringify(drawn)
+      && (await page.locator('#plan .print-mark').count()) === 0;
+  });
 
   // --- The desktop notice ------------------------------------------------------
 
