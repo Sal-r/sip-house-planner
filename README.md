@@ -65,6 +65,7 @@ Open the [live site](https://sal-r.github.io/sip-house-planner/). The first time
 | Arrow keys | Move the focused shape 3″ or 5 cm, the same as the snap grid. Doorways and windows slide along their wall |
 | Shift + arrow keys | Move 1′ or 25 cm |
 | R | Rotate the selected item 90° (not while typing in a field) |
+| Delete (or Backspace) | Remove the room, doorway, window, or item you clicked last (not while typing in a field). A room asks first |
 | Up / Down on the resize bar | Make the plan area shorter or taller |
 
 ## Running it locally

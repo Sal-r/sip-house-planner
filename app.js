@@ -1949,8 +1949,8 @@
 
   /** The room whose edges can be dragged: only one the person picked, and only when dragging is on. */
   function resizableRoom() {
-    if (!dragMode || pickedRoomId !== state.selectedRoom) return null;
-    const room = findRoom(pickedRoomId);
+    if (!dragMode || picked?.type !== 'room' || picked.id !== state.selectedRoom) return null;
+    const room = findRoom(picked.id);
     return room && room.floor === state.floor ? room : null;
   }
 
@@ -3166,7 +3166,7 @@
     };
     state.rooms.push(room);
     state.selectedRoom = room.id;
-    pickedRoomId = room.id;
+    pick('room', room.id);
     render();
     $('roomName').focus();
     $('roomName').select();
@@ -3241,7 +3241,7 @@
     if (!room) return;
     state.floor = room.floor;
     state.selectedRoom = room.id;
-    pickedRoomId = room.id;
+    pick('room', room.id);
     render();
   });
 
@@ -3257,6 +3257,7 @@
     state.floor = room.floor;
     state.selectedRoom = room.id;
     state.selectedDoor = door.id;
+    pick('door', door.id);
     render();
   });
 
@@ -3270,6 +3271,7 @@
     if (!win) return;
     state.floor = win.floor;
     state.selectedWindow = win.id;
+    pick('window', win.id);
     render();
   });
 
@@ -3283,6 +3285,7 @@
     if (!item) return;
     state.floor = item.floor;
     state.selectedItem = item.id;
+    pick('item', item.id);
     render();
   });
 
@@ -3449,6 +3452,7 @@
     };
     state.doors.push(door);
     state.selectedDoor = door.id;
+    pick('door', door.id);
     render();
     $('doorOffset').focus();
   });
@@ -3513,6 +3517,7 @@
     };
     state.windows.push(win);
     state.selectedWindow = win.id;
+    pick('window', win.id);
     render();
   });
 
@@ -3571,6 +3576,7 @@
     const item = { id: newId('item'), name, floor: state.floor, x, y, w, h };
     state.items.push(item);
     state.selectedItem = item.id;
+    pick('item', item.id);
     state.showItems = true;
     render();
   });
@@ -3616,6 +3622,7 @@
     const copy = { ...item, id: newId('item'), name: `${item.name} Copy`, x: item.x + 0.5, y: item.y + 0.5 };
     state.items.push(copy);
     state.selectedItem = copy.id;
+    pick('item', copy.id);
     render();
   });
   $('removeItem').addEventListener('click', () => {
@@ -3699,9 +3706,15 @@
 
   const SHAPE_SELECTOR = '[data-door], [data-window], [data-room], [data-item]';
   let drag = null;
-  // The room the person picked, whose edges can be dragged. This is separate from
-  // selectedRoom because one room is always selected, even before any click.
-  let pickedRoomId = null;
+  // The one thing the person picked last, as { type, id }. The Delete key removes
+  // it, and a picked room can be resized. This is separate from selectedRoom,
+  // selectedItem, and so on, because a room and an item can be selected at once.
+  let picked = null;
+  const pick = (type, id) => { picked = { type, id }; };
+  const pickShape = group => {
+    const type = ['room', 'door', 'window', 'item'].find(name => group.dataset[name]);
+    pick(type, group.dataset[type]);
+  };
 
   // The same limits as the Width and Depth fields.
   const MIN_ROOM_SIZE = 2;
@@ -3784,7 +3797,7 @@
 
   function selectShape(group) {
     showStepFor(group);
-    pickedRoomId = group.dataset.room || null;
+    pickShape(group);
     if (group.dataset.door) {
       state.selectedDoor = group.dataset.door;
       state.selectedRoom = findDoor(group.dataset.door).roomId;
@@ -3810,6 +3823,9 @@
 
   svg.addEventListener('pointerdown', e => {
     if (!dragMode && e.pointerType !== 'mouse') return;
+    // Leave any field first. That applies what was typed to the right record, and
+    // lets Delete act on the shape instead of the text.
+    document.activeElement?.blur();
     const p = planPoint(e);
     const side = e.target.dataset.resize;
     if (side) {
@@ -3823,7 +3839,7 @@
     const group = e.target.closest(SHAPE_SELECTOR);
     if (!group) return;
     showStepFor(group);
-    pickedRoomId = group.dataset.room || null;
+    pickShape(group);
     if (group.dataset.door) {
       const d = findDoor(group.dataset.door);
       const g = doorGeometry(d);
@@ -3900,7 +3916,7 @@
     if (!group) return;
     e.preventDefault();
     showStepFor(group);
-    pickedRoomId = group.dataset.room || null;
+    pickShape(group);
     const isArrow = e.key.startsWith('Arrow');
 
     if (group.dataset.window) {
@@ -4028,6 +4044,35 @@
   });
 
   $('undo').addEventListener('click', undoLastChange);
+
+  const REMOVE_CONTROLS = {
+    room: { selected: 'selectedRoom', button: 'deleteRoom' },
+    door: { selected: 'selectedDoor', button: 'removeDoor' },
+    window: { selected: 'selectedWindow', button: 'removeWindow' },
+    item: { selected: 'selectedItem', button: 'removeItem' },
+  };
+
+  // Delete removes what was picked last, the same way its Remove button does. The
+  // delete key on a Mac keyboard reports Backspace. Holding the key down only
+  // counts once.
+  document.addEventListener('keydown', e => {
+    if (!['Delete', 'Backspace'].includes(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!$('confirmOverlay').hidden) return;
+    const focused = document.activeElement;
+    if (focused?.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select')) return;
+
+    // Someone using Tab expects Delete to act on the shape that has focus.
+    const focusedShape = focused?.closest(SHAPE_SELECTOR);
+    if (focusedShape) selectShape(focusedShape);
+    if (!picked) return;
+
+    const { selected, button } = REMOVE_CONTROLS[picked.type];
+    // Never remove something that is on another floor or hidden.
+    const isOnPlan = svg.querySelector(`[data-${picked.type}="${CSS.escape(picked.id)}"]`);
+    if (!isOnPlan || state[selected] !== picked.id) return;
+    e.preventDefault();
+    $(button).click();
+  });
 
   // Ctrl+Z (Cmd+Z on a Mac). Inside a text or number field it keeps its normal
   // job of undoing typing, and it is ignored while a dialog is open.
