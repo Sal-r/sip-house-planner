@@ -491,6 +491,81 @@ async function main() {
       && others(start) === others(end);
   });
 
+  // --- The Delete key ---------------------------------------------------------
+
+  await openApp();
+  const counts = async () => {
+    const s = await saved();
+    return { rooms: s.rooms.length, doors: s.doors.length, windows: s.windows.length, items: s.items.length };
+  };
+  const sameCounts = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  await check('Delete does nothing before anything is clicked', async () => {
+    const before = await counts();
+    await page.keyboard.press('Delete');
+    return sameCounts(before, await counts()) && !(await page.isVisible('#confirmOverlay'));
+  });
+  await check('Delete removes only the item clicked last, once, and undo restores it', async () => {
+    const before = await counts();
+    await page.locator('#plan [data-item]').first().click();
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Delete');
+    const after = await counts();
+    const asked = await page.isVisible('#confirmOverlay');
+    await page.click('#undo');
+    return !asked && sameCounts(after, { ...before, items: before.items - 1 }) && sameCounts(before, await counts());
+  });
+  await check('Delete and Backspace remove a clicked window and a focused doorway', async () => {
+    const before = await counts();
+    await page.locator('#plan [data-window]').first().click();
+    await page.keyboard.press('Backspace');
+    const noWindow = await counts();
+    await page.locator('#plan [data-door]').first().focus();
+    await page.keyboard.press('Delete');
+    const noDoor = await counts();
+    await page.click('#undo');
+    await page.click('#undo');
+    return noWindow.windows === before.windows - 1 && noDoor.doors === before.doors - 1 && sameCounts(before, await counts());
+  });
+  await check('Delete on a clicked room asks first, then never removes a second room', async () => {
+    const before = await counts();
+    const room = roomNamed(await saved(), 'Bedroom 1');
+    await page.locator('#plan [data-item]').first().click();
+    await page.mouse.click(...Object.values(await openSpot(room.id)));
+    await page.keyboard.press('Delete');
+    const asked = (await page.textContent('#confirmTitle')) === 'Remove Bedroom 1?' && sameCounts(before, await counts());
+    await page.click('#confirmYes');
+    const removed = (await counts()).rooms === before.rooms - 1;
+    await page.keyboard.press('Delete');
+    const stopped = !(await page.isVisible('#confirmOverlay'));
+    await page.click('#undo');
+    return asked && removed && stopped && sameCounts(before, await counts());
+  });
+  await check('Delete is ignored in a field, for hidden items, and for another floor', async () => {
+    const before = await counts();
+    const item = page.locator('#plan [data-item]').first();
+    await item.click();
+    await page.focus('#itemName');
+    await page.keyboard.press('Delete');
+    await page.click('#basementTab');
+    await page.keyboard.press('Delete');
+    await page.click('#mainTab');
+    await item.click();
+    await page.uncheck('#showItems');
+    await page.keyboard.press('Delete');
+    await page.check('#showItems');
+    return sameCounts(before, await counts());
+  });
+  await check('a typed value goes to the item being edited when another shape is clicked', async () => {
+    const [first, second] = (await saved()).items.filter(i => i.floor === 'main');
+    await page.locator(`#plan [data-item="${first.id}"]`).click();
+    await page.fill('#itemName', 'Renamed');
+    await page.locator(`#plan [data-item="${second.id}"]`).click();
+    const names = new Map((await saved()).items.map(i => [i.id, i.name]));
+    await page.keyboard.press('Delete');
+    const removedSecond = !(await saved()).items.some(i => i.id === second.id);
+    return names.get(first.id) === 'Renamed' && names.get(second.id) === second.name && removedSecond;
+  });
+
   await browser.close();
   server.close();
 

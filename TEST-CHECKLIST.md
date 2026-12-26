@@ -201,6 +201,9 @@ Run through this after deploying (or locally with Start-Planner.bat). Test once 
 ## Keyboard
 - [ ] Tab reaches the rooms on the plan and shows a dashed blue edge on the focused one.
 - [ ] Arrow keys move the focused room, doorway, window, or item 3″ (5 cm in metric) repeatedly and focus stays on it. Shift + arrows moves 1′ (25 cm).
+- [ ] Delete (Backspace on a Mac) removes only what was clicked last: a room (after the warning), doorway, window, or item. Undo brings it back. Pressing it again does nothing until something else is clicked.
+- [ ] Delete does nothing on a fresh page, while typing in a field or using a dropdown, while a dialog is open, for an item hidden by Show Items, or for something on another floor.
+- [ ] Typing a value in a field and then clicking a shape applies the value to the record being edited, not the shape just clicked.
 - [ ] In a confirmation dialog, Tab stays inside it and Escape closes it.
 
 ## Templates
