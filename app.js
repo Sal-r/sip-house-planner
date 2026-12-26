@@ -1318,8 +1318,13 @@
       const pos = start + dir * (hi - lo) * i / (treads + 1);
       lines.push(axis === 'along' ? [[pos, across[0]], [pos, across[1]]] : [[along[0], pos], [along[1], pos]]);
     }
+    // The space for each step, in climbing order. The first is level with the floor or landing the flight starts from.
+    const steps = Array.from({ length: treads + 1 }, (_, i) => {
+      const ends = [i, i + 1].map(n => start + dir * (hi - lo) * n / (treads + 1)).sort((a, b) => a - b);
+      return axis === 'along' ? { along: ends, across } : { along, across: ends };
+    });
     const strip = axis === 'along' ? across : along;
-    return { along, across, lines, treadDepth: (hi - lo) / (treads + 1), width: strip[1] - strip[0] };
+    return { along, across, lines, steps, treadDepth: (hi - lo) / (treads + 1), width: strip[1] - strip[0] };
   }
 
   /**
@@ -2505,7 +2510,7 @@
   // 7. 3D model
   // ==========================================================================
   // Turns the plan into boxes for view3d.js: floors, walls with their door and
-  // window openings, and glass. There is no roof or furniture.
+  // window openings, glass, and stairs. There is no roof or furniture.
 
   /** The model's colors, read from styles.css so they follow the theme. Returns a function that looks one up. */
   function modelColors() {
@@ -2607,14 +2612,90 @@
     return boxes;
   }
 
-  /** The floor itself: a slab under the house, and a thin colored tile for each room. */
+  /** Every other step is a little darker, so the steps can be told apart from straight above. */
+  const stepColor = (color, step) => (step % 2 ? color.map(part => part * 0.9) : color);
+
+  /** The steps and landings of a straight or turning stair, each a solid block from z up to its own height. */
+  function flightBoxes(room, plan, z, color) {
+    const riser = plan.rise / plan.risers;
+    const block = ({ along, across }, stepsUp) => {
+      const a = stairPoint(room, plan.stair.climb, [along[0], across[0]]);
+      const b = stairPoint(room, plan.stair.climb, [along[1], across[1]]);
+      return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y), z, d: stepsUp * riser, color: stepColor(color, stepsUp) };
+    };
+    const boxes = [];
+    let stepsUp = 0;
+    plan.flights.forEach((flight, i) => {
+      flight.steps.forEach((step, j) => boxes.push(block(step, stepsUp + j)));
+      stepsUp += flight.steps.length;
+      if (plan.landings[i]) boxes.push(block(plan.landings[i], stepsUp));
+    });
+    return boxes.filter(box => box.d > 0);
+  }
+
+  /** The steps of a spiral stair around a center pole, placed the same way drawSpiral draws them. */
+  function spiralBoxes(room, plan, z, color) {
+    const cx = room.x + room.w / 2;
+    const cy = room.y + room.h / 2;
+    const radius = Math.max(0.5, Math.min(room.w, room.h) / 2 - 0.1);
+    const hub = Math.min(0.35, radius / 4);
+    const startAngle = { north: Math.PI / 2, east: Math.PI, south: -Math.PI / 2, west: 0 }[plan.stair.climb];
+    const turn = (plan.stair.turn === 'right' ? 1 : -1) * 2 * Math.PI / (plan.treads + 1);
+    const spot = (angle, r) => [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
+    const outline = { x: cx - radius, y: cy - radius, w: radius * 2, h: radius * 2 };
+    const thickness = 0.15;
+    const pole = Array.from({ length: 12 }, (_, i) => spot(i * Math.PI / 6, hub));
+    const boxes = [{ ...outline, points: pole, z, d: plan.rise, color }];
+    // The last step is level with the floor above.
+    for (let i = 0; i <= plan.treads; i++) {
+      const from = startAngle + turn * i;
+      const points = [spot(from, hub), spot(from, radius), spot(from + turn / 2, radius), spot(from + turn, radius), spot(from + turn, hub)];
+      boxes.push({ ...outline, points, z: z + (i + 1) * plan.rise / plan.risers - thickness, d: thickness, color: stepColor(color, i) });
+    }
+    return boxes;
+  }
+
+  /** The stairs on one floor. They climb to the next floor. On the top floor they go down through the floor instead. */
+  function stairBoxes(floor, z, belowIsShown, color) {
+    const goesDown = stairsGoDown(floor);
+    // The floor below already shows these stairs.
+    if (goesDown && belowIsShown) return [];
+    return state.rooms.filter(r => r.floor === floor && r.kind === 'stairs' && r.w > 0 && r.h > 0).flatMap(room => {
+      const plan = stairPlan(room);
+      const start = goesDown ? z - plan.rise : z;
+      const boxes = (plan.spiral ? spiralBoxes : flightBoxes)(room, plan, start, color('--room-stairs'));
+      if (plan.spiral || !goesDown) return boxes;
+      // Stairs that hang below the house look like a stair, not a solid block under the floor.
+      return boxes.map(box => {
+        const thickness = Math.min(box.d, 1);
+        return { ...box, z: box.z + box.d - thickness, d: thickness };
+      });
+    });
+  }
+
+  const stairsGoDown = floor => !floorAbove(floor) && !!floorBelow(floor);
+
+  /** The parts of a box that are left after cutting a hole in it. */
+  function cutHole(area, hole) {
+    const cut = overlapBox(area, hole);
+    if (cut.w <= 0 || cut.h <= 0) return [area];
+    return [
+      { ...area, h: cut.y - area.y },
+      { ...area, y: cut.y + cut.h, h: area.y + area.h - cut.y - cut.h },
+      { ...area, y: cut.y, h: cut.h, w: cut.x - area.x },
+      { ...area, y: cut.y, h: cut.h, x: cut.x + cut.w, w: area.x + area.w - cut.x - cut.w },
+    ].filter(part => part.w > 0.001 && part.h > 0.001);
+  }
+
+  /** The floor itself: a slab under the house, and a thin colored tile for each room. Stairs that go down get a hole. */
   function floorBoxes(floor, z, color) {
     const thickness = state.floorThickness ?? DEFAULT_FLOOR_THICKNESS;
     const slab = area => ({ ...area, z: z - thickness, d: thickness, color: color('--model-slab') });
     const house = { x: 0, y: 0, w: state.width, h: state.depth };
-    const boxes = [slab(house)];
+    const holes = stairsGoDown(floor) ? state.rooms.filter(r => r.floor === floor && r.kind === 'stairs') : [];
+    const boxes = holes.reduce((parts, hole) => parts.flatMap(part => cutHole(part, hole)), [house]).map(slab);
     // Each tile is slightly taller than the last, so overlapping rooms don't flicker.
-    state.rooms.filter(r => r.floor === floor).forEach((r, i) => {
+    state.rooms.filter(r => r.floor === floor && !holes.includes(r)).forEach((r, i) => {
       const area = isOutsideHouse(r) ? { x: r.x, y: r.y, w: r.w, h: r.h } : overlapBox(r, house);
       if (isOutsideHouse(r)) boxes.push(slab(area));
       const kind = ROOM_KINDS.includes(r.kind) ? r.kind : 'utility';
@@ -2629,10 +2710,11 @@
     const levels = state.floor === 'upper'
       ? [{ floor: 'main', z: 0 }, { floor: 'upper', z: floorToFloor('main') }]
       : [{ floor: state.floor, z: 0 }];
-    return levels.flatMap(({ floor, z }) => [
+    return levels.flatMap(({ floor, z }, i) => [
       ...floorBoxes(floor, z, color),
       ...exteriorWallBoxes(floor, z, color),
       ...partitionBoxes(floor, z, color),
+      ...stairBoxes(floor, z, i > 0, color),
     ]);
   }
 

@@ -201,6 +201,7 @@ Run through this after deploying (or locally with Start-Planner.bat). Test once 
 ## 3D view
 - [ ] The 3D button swaps the plan for a model of the open floor, seen from the front of the house. 2D brings the plan back as it was.
 - [ ] Walls, windows (with sill and top heights), doorways with wall above them, and entrance doors match the plan, and the model is not mirrored.
+- [ ] Each stair type (Straight with and without a landing, Turn Left, Turn Right, U Shape, Spiral) draws in 3D, climbs the same way as the arrow on the plan, and ends at the floor above. On the top floor the stairs go down through an opening in the floor. The Second Floor tab shows the main floor's stairs coming up through it.
 - [ ] Changing a size, a height, or the footprint in the side panel, and Undo, update the model right away. The Basement and Second Floor tabs show their own floor, and the second floor sits on the main floor.
 - [ ] Drag turns it, scroll and the + and − buttons zoom, Shift + drag moves it, and double-click resets it. With the model focused, the arrow keys, + and − work too. On a phone, one finger turns it and two fingers zoom and move it.
 - [ ] Delete and R do nothing while the 3D view is open. Print / PDF from the 3D view still prints the floor plans.

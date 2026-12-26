@@ -6,6 +6,8 @@
  * A box is { x, y, z, w, h, d, color, alpha } in feet. x and y match the floor
  * plan, z is the height of its bottom, and d is how tall it is. color is
  * [red, green, blue] from 0 to 1, and alpha below 1 makes it see-through.
+ * A box can also have points, a list of [x, y] corners inside it, to be that
+ * shape from above instead of a rectangle (the steps of a spiral stair).
  */
 (() => {
   'use strict';
@@ -64,6 +66,31 @@
       }
     }
   }
+
+  /** Adds a shape that is `points` from above and straight up and down on its sides. */
+  function addPrism(numbers, shape) {
+    const color = [...shape.color, shape.alpha ?? 1];
+    const bottom = shape.z;
+    const top = shape.z + shape.d;
+    const { points } = shape;
+    const middle = [0, 1].map(i => points.reduce((sum, point) => sum + point[i], 0) / points.length);
+    points.forEach((a, i) => {
+      const b = points[(i + 1) % points.length];
+      for (const [height, direction] of [[bottom, -1], [top, 1]]) {
+        for (const [x, y] of [middle, a, b]) numbers.push(x, height, y, 0, direction, 0, ...color);
+      }
+      let [normalX, normalY] = [b[1] - a[1], a[0] - b[0]];
+      const length = Math.hypot(normalX, normalY) || 1;
+      // Point the side's direction away from the middle, whichever way the corners run.
+      const outward = Math.sign(normalX * (a[0] - middle[0]) + normalY * (a[1] - middle[1])) || 1;
+      normalX *= outward / length;
+      normalY *= outward / length;
+      const corners = [[a, bottom], [b, bottom], [b, top], [a, bottom], [b, top], [a, top]];
+      for (const [[x, y], height] of corners) numbers.push(x, height, y, normalX, 0, normalY, ...color);
+    });
+  }
+
+  const addShape = (numbers, shape) => (shape.points ? addPrism(numbers, shape) : addBox(numbers, shape));
 
   /** The middle of all the boxes, and the distance from there to the farthest corner. */
   function measure(boxes) {
@@ -175,9 +202,9 @@
       model = measure(boxes);
       const numbers = [];
       const isSolid = box => (box.alpha ?? 1) === 1;
-      for (const box of boxes.filter(isSolid)) addBox(numbers, box);
+      for (const box of boxes.filter(isSolid)) addShape(numbers, box);
       solidCount = numbers.length / FLOATS_PER_CORNER;
-      for (const box of boxes.filter(b => !isSolid(b))) addBox(numbers, box);
+      for (const box of boxes.filter(b => !isSolid(b))) addShape(numbers, box);
       cornerCount = numbers.length / FLOATS_PER_CORNER;
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(numbers), gl.DYNAMIC_DRAW);
       draw();
