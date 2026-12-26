@@ -1284,7 +1284,7 @@ svg.tap-only .interior-door { cursor: pointer; }
 
 @media print {
   body > *:not(#printSheets) { display: none !important; }
-  html, body { background: #fff; }
+  :root, body { background: #fff; }
   .print-sheets {
     display: block;
     color: var(--ink);
