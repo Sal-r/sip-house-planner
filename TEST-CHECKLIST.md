@@ -216,7 +216,7 @@ Run through this after deploying (or locally with Start-Planner.bat). Test once 
 
 ## Templates
 - [ ] The Templates menu lists Ranch 2BR 2BA w/ Basement, Tiny Cottage, Alvin, Simon, and Theodore, and picking one asks for confirmation first.
-- [ ] Each Extreme Panels template loads with 9 in exterior and 4.5 in interior walls, no basement, and a credit line with a working link at the top of the plan.
+- [ ] Each Extreme Panels template loads with 9 in exterior and 4.5 in interior walls, no basement, and a credit line with a working link at the top of the plan. It ends with a bold "Not affiliated with or endorsed by Extreme Panel Technologies."
 - [ ] Undo right after loading a template brings the previous layout back and hides the credit.
 - [ ] Reset to Defaults on a template restores that template, including its credit. On the default layout, or a layout that did not come from a template, it restores the default layout and clears the credit.
 - [ ] Print / PDF on a template mentions the credit in the note.

@@ -3014,10 +3014,14 @@
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.textContent = credit.name;
+    const disclaimer = document.createElement('strong');
+    // Every credited template is an Extreme Panels plan.
+    disclaimer.textContent = 'Not affiliated with or endorsed by Extreme Panel Technologies.';
     box.replaceChildren(
       'Template based on ',
       link,
-      ` by ${credit.by}. Redrawn by eye for concept use, so sizes are approximate. This is not their official plan.`,
+      ` by ${credit.by}. Redrawn by eye for concept use, so sizes are approximate. This is not their official plan. `,
+      disclaimer,
     );
   }
 

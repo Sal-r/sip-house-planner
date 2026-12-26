@@ -102,7 +102,9 @@ async function main() {
       await page.selectOption('#templateSelect', value);
       await confirmIfAsked();
       await page.waitForTimeout(250);
-      return (await page.locator('#plan [data-room]').count()) > 0;
+      const credited = await page.isVisible('#templateCredit');
+      const disclaimed = credited && (await page.textContent('#templateCredit strong')).startsWith('Not affiliated with');
+      return (await page.locator('#plan [data-room]').count()) > 0 && credited === (value !== 'default') && credited === disclaimed;
     });
   }
   await page.selectOption('#templateSelect', templates[0]);
