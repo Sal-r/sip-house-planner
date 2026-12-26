@@ -379,6 +379,118 @@ async function main() {
     return tops.length === 3 && tops.every(top => top === tops[0]);
   });
 
+  // --- Moving and resizing rooms on the plan ----------------------------------
+
+  await openApp();
+  const box = selector => page.locator(`#plan ${selector}`).boundingBox();
+  const middle = async selector => {
+    const b = await box(selector);
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  const dragBy = async (from, dx, dy) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + dx, from.y + dy, { steps: 5 });
+    await page.mouse.up();
+  };
+  /** A spot on a room that no door, window, item, or grip covers. */
+  const openSpot = id => page.evaluate(roomId => {
+    const group = document.querySelector(`#plan [data-room="${roomId}"]`);
+    const b = group.getBoundingClientRect();
+    for (let y = b.top + 12; y < b.bottom - 12; y += 5) {
+      for (let x = b.left + 12; x < b.right - 12; x += 5) {
+        if (document.elementFromPoint(x, y)?.closest('g') === group) return { x, y };
+      }
+    }
+    return null;
+  }, id);
+  const roomNamed = (layout, name) => layout.rooms.find(r => r.name === name && r.floor === 'main');
+  const itemsOf = (layout, room) => layout.items.filter(i => i.roomId === room.id);
+
+  await check('no room shows resize grips until one is clicked, and then only that one', async () => {
+    const before = await page.locator('#plan .resize-grip').count();
+    const room = roomNamed(await saved(), 'Bedroom 1');
+    await page.mouse.click(...Object.values(await openSpot(room.id)));
+    return before === 0 && (await page.locator('#plan .resize-grip').count()) === 4;
+  });
+  await check('dragging each edge resizes the room and keeps the opposite edge, doors, and furniture in place', async () => {
+    // West grows, because its doorway sits at that corner and would be pushed along. The others shrink.
+    for (const [side, dx, dy] of [['west', -40, 0], ['north', 0, 40], ['east', -40, 0], ['south', 0, -40]]) {
+      const before = await saved();
+      const a = roomNamed(before, 'Bedroom 1');
+      await dragBy(await middle(`.resize-grip.resize-${side}`), dx, dy);
+      const after = await saved();
+      const b = roomNamed(after, 'Bedroom 1');
+      const horizontal = dx !== 0;
+      const resized = horizontal ? b.w !== a.w && b.h === a.h : b.h !== a.h && b.w === a.w;
+      const fixed = {
+        west: a.x + a.w === b.x + b.w, north: a.y + a.h === b.y + b.h, east: a.x === b.x, south: a.y === b.y,
+      }[side];
+      const spots = layout => JSON.stringify(layout.items.map(i => [i.x, i.y]));
+      const doorSpot = (layout, room) => layout.doors.filter(d => d.roomId === room.id)
+        .map(d => (['north', 'south'].includes(d.side) ? room.x : room.y) + d.offset);
+      const doorsHeld = JSON.stringify(doorSpot(before, a)) === JSON.stringify(doorSpot(after, b));
+      if (!resized || !fixed || !doorsHeld || spots(before) !== spots(after)) throw new Error(`${side} edge: ${JSON.stringify({ resized, fixed, doorsHeld })}`);
+      await page.click('#undo');
+      if (JSON.stringify((await saved()).rooms) !== JSON.stringify(before.rooms)) throw new Error(`${side} edge: one undo did not restore it`);
+    }
+  });
+  await check('a room cannot be dragged smaller than 2 feet', async () => {
+    await dragBy(await middle('.resize-grip.resize-west'), 900, 0);
+    const width = roomNamed(await saved(), 'Bedroom 1').w;
+    await page.click('#undo');
+    return width === 2;
+  });
+  await check('stretching an outdoor space follows the pointer and does not run away', async () => {
+    const before = await saved();
+    await page.click('#addRoom');
+    await page.selectOption('#roomPreset', 'deck');
+    const deck = (await saved()).rooms.at(-1);
+    const pixelsPerFoot = await page.$eval('#plan', svg => svg.getScreenCTM().a);
+    await dragBy(await middle('.resize-grip.resize-east'), 5 * pixelsPerFoot, 0);
+    const grew = (await saved()).rooms.at(-1).w - deck.w;
+    while ((await saved()).rooms.length > before.rooms.length) await page.click('#undo');
+    return Math.abs(grew - 5) <= 0.25;
+  });
+  await check('removing a room warns about its furniture, removes it, and one undo restores it', async () => {
+    const before = await saved();
+    const room = roomNamed(before, 'Bedroom 1');
+    const own = itemsOf(before, room).length;
+    await page.selectOption('#roomSelect', room.id);
+    await page.click('#deleteRoom');
+    const warned = (await page.textContent('#confirmDetail')).includes(`${own} items`);
+    await page.click('#confirmCancel');
+    const cancelKept = JSON.stringify((await saved()).items) === JSON.stringify(before.items);
+    await page.click('#deleteRoom');
+    await page.click('#confirmYes');
+    const after = await saved();
+    const removed = !roomNamed(after, 'Bedroom 1') && after.items.length === before.items.length - own;
+    await page.click('#undo');
+    const restored = await saved();
+    return own > 3 && warned && cancelKept && removed
+      && JSON.stringify([restored.rooms, restored.doors, restored.items]) === JSON.stringify([before.rooms, before.doors, before.items]);
+  });
+  await check('furniture moves with its room, even after the room was dropped on another room', async () => {
+    const start = await saved();
+    const room = roomNamed(start, 'Bedroom 1');
+    const offsets = layout => {
+      const r = roomNamed(layout, 'Bedroom 1');
+      return JSON.stringify(itemsOf(layout, r).map(i => [i.id, i.x - r.x, i.y - r.y]));
+    };
+    const others = layout => JSON.stringify(layout.items.filter(i => !itemsOf(start, room).some(own => own.id === i.id)));
+    await dragBy(await openSpot(room.id), -60, 150);
+    const dropped = await saved();
+    const movedOnce = roomNamed(dropped, 'Bedroom 1').y !== room.y;
+    await page.focus(`#plan [data-room="${room.id}"]`);
+    await page.keyboard.press('Shift+ArrowUp');
+    await page.keyboard.press('Shift+ArrowUp');
+    const end = await saved();
+    return itemsOf(start, room).length > 3 && movedOnce
+      && roomNamed(end, 'Bedroom 1').y === roomNamed(dropped, 'Bedroom 1').y - 2
+      && offsets(start) === offsets(dropped) && offsets(start) === offsets(end)
+      && others(start) === others(end);
+  });
+
   await browser.close();
   server.close();
 

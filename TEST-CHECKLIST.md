@@ -107,11 +107,19 @@ Run through this after deploying (or locally with Start-Planner.bat). Test once 
 - [ ] The info box above each dropdown shows the total and the count on each floor, and says "No ... yet" when empty.
 - [ ] After typing in a field (for example, a door width), a single pick from any dropdown selects that record.
 - [ ] The dropdowns keep keyboard focus while arrowing through them.
-- [ ] Dragging a room moves it in 3″ steps.
+- [ ] Dragging a room moves it in 3″ steps. Its doorways, furniture, markers, and notes move with it. The same is true for the arrow keys, typing X or Y, and changing the room's Floor.
+- [ ] Dropping a room on top of another and dragging it away again moves only its own furniture. The other room's furniture stays.
+- [ ] Dragging an item into another room and then moving that room takes the item along.
+- [ ] Clicking a room shows a grip on each edge, and no other room has them. A fresh page shows none, and clicking a doorway, window, or item hides them.
+- [ ] Dragging an edge or its grip resizes the room in 3″ steps and stops at 2′. The opposite edge, the doorways, and the furniture stay where they are. A doorway is only pushed along when the wall gets too short for it.
+- [ ] Doorways, windows, and items that sit on an edge of the picked room can still be clicked and dragged.
+- [ ] Dragging or stretching an outdoor space keeps up with the pointer. The plan holds still during the drag and resizes to fit when you let go.
+- [ ] Grips do not show on the printed pages.
 - [ ] Typing 15.75 and 15.25 into a room's Width or Depth is kept exactly and shows as 15.75′ and 15.25′ on the plan.
 - [ ] Name, Type, Floor, Partitions, Thickness, X, Y, Width, and Depth all update the plan.
 - [ ] Walls On checkboxes add and remove partition walls (exterior sides are grayed out).
 - [ ] Duplicate, + Add Room, and Remove (with confirmation) all work.
+- [ ] Removing a room with furniture warns how many items will go, names up to three, and says to move them first to keep them. Cancel changes nothing. Remove Room deletes the room, its doorways, and its furniture, and one Undo restores all of it. An empty room gets the shorter message.
 - [ ] Align All Staircases lines up the basement and second floor stairs with the main floor.
 
 ## Sidebar layout

@@ -712,6 +712,51 @@
     return overlap.w * overlap.h;
   };
 
+  // --- Furniture and its room -------------------------------------------------
+  // Each item remembers the room it is in (roomId), so it moves with that room.
+
+  /** The smallest room under the middle of an item, or undefined when there is none. */
+  function roomUnderItem(item) {
+    return state.rooms
+      .filter(r => r.floor === item.floor && itemIsInRoom(item, r))
+      .sort((a, b) => a.w * a.h - b.w * b.h)[0];
+  }
+
+  function itemIsInRoom(item, room) {
+    const x = item.x + item.w / 2;
+    const y = item.y + item.h / 2;
+    return x >= room.x && x <= room.x + room.w && y >= room.y && y <= room.y + room.h;
+  }
+
+  /**
+   * Updates which room each item belongs to. An item keeps its room while it is
+   * still inside it, so a room dropped on top of another one does not take the
+   * other room's furniture.
+   */
+  function linkItemsToRooms() {
+    for (const item of state.items) {
+      const current = findRoom(item.roomId);
+      if (current && current.floor === item.floor && itemIsInRoom(item, current)) continue;
+      const room = roomUnderItem(item);
+      if (room) item.roomId = room.id;
+      else delete item.roomId;
+    }
+  }
+
+  const itemsInRoom = room => state.items.filter(item => item.roomId === room.id);
+
+  /** Moves a room and the items in it. Doorways follow by themselves, since they are placed from the room's corner. */
+  function moveRoom(room, x, y) {
+    const dx = x - room.x;
+    const dy = y - room.y;
+    room.x = x;
+    room.y = y;
+    for (const item of itemsInRoom(room)) {
+      item.x += dx;
+      item.y += dy;
+    }
+  }
+
   // A room is open plan (no partition walls) or enclosed. Living spaces and
   // the main hallway default to open.
   // Outdoor spaces start open (driveway, garden, carport, deck). A garage or shed can be set to enclosed.
@@ -1873,7 +1918,7 @@
       'data-focus-key': `plan-room:${r.id}`,
       role: 'button',
       tabindex: '0',
-      'aria-label': `${r.name}, ${spokenSize(r.w, r.h)}. Select or drag to move.`,
+      'aria-label': `${r.name}, ${spokenSize(r.w, r.h)}. Select or drag to move. Items in it move too.`,
     });
     element('rect', {
       x: r.x,
@@ -1888,6 +1933,53 @@
     if (r.kind === 'stairs') drawStairs(r, group);
     drawRoomLabel(r, group);
     element('title', {}, group).textContent = `${r.name}: ${spokenSize(r.w, r.h)}, ${spokenArea(r.w * r.h)}`;
+  }
+
+  /** The four sides of a room as lines on the plan. */
+  function roomEdges(room) {
+    const right = room.x + room.w;
+    const bottom = room.y + room.h;
+    return {
+      north: { x1: room.x, y1: room.y, x2: right, y2: room.y },
+      east: { x1: right, y1: room.y, x2: right, y2: bottom },
+      south: { x1: room.x, y1: bottom, x2: right, y2: bottom },
+      west: { x1: room.x, y1: room.y, x2: room.x, y2: bottom },
+    };
+  }
+
+  /** The room whose edges can be dragged: only one the person picked, and only when dragging is on. */
+  function resizableRoom() {
+    if (!dragMode || pickedRoomId !== state.selectedRoom) return null;
+    const room = findRoom(pickedRoomId);
+    return room && room.floor === state.floor ? room : null;
+  }
+
+  /** Invisible strips along the room's edges that catch the pointer. */
+  function drawResizeStrips(room) {
+    for (const [side, edge] of Object.entries(roomEdges(room))) {
+      element('line', { ...edge, class: `resize-strip resize-${side}`, 'data-resize': side, 'aria-hidden': 'true' });
+    }
+  }
+
+  /** A small grip in the middle of each edge. It is drawn last, so furniture against a wall never covers it. */
+  function drawResizeGrips(room) {
+    const thickness = 0.45;
+    for (const [side, edge] of Object.entries(roomEdges(room))) {
+      const alongX = isHorizontalSide(side);
+      const length = Math.min(1.4, (alongX ? room.w : room.h) / 3);
+      const w = alongX ? length : thickness;
+      const h = alongX ? thickness : length;
+      element('rect', {
+        x: (edge.x1 + edge.x2) / 2 - w / 2,
+        y: (edge.y1 + edge.y2) / 2 - h / 2,
+        width: w,
+        height: h,
+        rx: thickness / 2,
+        class: `resize-grip resize-${side}`,
+        'data-resize': side,
+        'aria-hidden': 'true',
+      });
+    }
   }
 
   function drawExteriorWalls() {
@@ -2343,7 +2435,9 @@
   function renderPlan(model) {
     const W = state.width;
     const H = state.depth;
-    const size = planBounds();
+    // The view holds still during a drag. If it grew along with an outdoor space,
+    // the plan would shrink under the pointer and the space would run away from it.
+    const size = drag?.view || planBounds();
     svg.replaceChildren();
     svg.setAttribute('viewBox', `${size.x} ${size.y} ${size.w} ${size.h}`);
     // Fit the plan inside the scroll box (a size container), then apply zoom.
@@ -2365,11 +2459,15 @@
         : { x1: line, y1: s.start, x2: line, y2: s.end, class: wallClass, 'stroke-width': s.t });
     }
     drawExteriorWalls();
+    // Under the doorways, windows, and items, so those can still be picked at an edge.
+    const resizable = resizableRoom();
+    if (resizable) drawResizeStrips(resizable);
     for (const d of state.doors.filter(door => findRoom(door.roomId)?.floor === state.floor)) drawInteriorDoor(d);
     for (const w of state.windows.filter(win => win.floor === state.floor)) drawWindow(w);
     drawFrontSide();
     for (const d of entranceDoors(state.floor)) drawEntrance(d);
     if (state.showItems !== false) drawItems(model);
+    if (resizable) drawResizeGrips(resizable);
 
     // Overall dimensions
     // The lines sit past the ENTRANCE labels (which end about 1.1' from the
@@ -2777,6 +2875,8 @@
     const focusKey = usingKeyboard ? document.activeElement?.dataset?.focusKey : null;
 
     if (!floorOrder().includes(state.floor)) state.floor = 'main';
+    // Not during a drag, or a room passing over loose items would pick them up.
+    if (!drag) linkItemsToRooms();
     const rooms = state.rooms.filter(r => r.floor === state.floor);
     if (!rooms.some(r => r.id === state.selectedRoom)) state.selectedRoom = rooms[0]?.id || null;
 
@@ -3066,6 +3166,7 @@
     };
     state.rooms.push(room);
     state.selectedRoom = room.id;
+    pickedRoomId = room.id;
     render();
     $('roomName').focus();
     $('roomName').select();
@@ -3074,12 +3175,13 @@
   /** Puts an outdoor space just outside the front wall (the bottom if no front is set), centered on it. */
   function moveOutsideFront(room) {
     const side = SIDES.includes(state.frontSide) ? state.frontSide : 'south';
-    if (isHorizontalSide(side)) room.x = snap((state.width - room.w) / 2);
-    else room.y = snap((state.depth - room.h) / 2);
-    if (side === 'north') room.y = -room.h;
-    else if (side === 'south') room.y = state.depth;
-    else if (side === 'west') room.x = -room.w;
-    else room.x = state.width;
+    let x = snap((state.width - room.w) / 2);
+    let y = snap((state.depth - room.h) / 2);
+    if (side === 'north') y = -room.h;
+    else if (side === 'south') y = state.depth;
+    else if (side === 'west') x = -room.w;
+    else x = state.width;
+    moveRoom(room, x, y);
   }
 
   // Suggested sizes: applied to the selected record. Windows, doorways, and
@@ -3139,6 +3241,7 @@
     if (!room) return;
     state.floor = room.floor;
     state.selectedRoom = room.id;
+    pickedRoomId = room.id;
     render();
   });
 
@@ -3188,13 +3291,25 @@
     const room = findRoom(state.selectedRoom);
     if (room) createRoom(room);
   });
+  /** What the Remove Room dialog says. It names some of the furniture so the person knows what would be lost. */
+  function removeRoomWarning(room) {
+    const names = itemsInRoom(room).map(item => item.name);
+    if (!names.length) return 'This will also remove any doorway attached to this room.';
+    const listed = names.slice(0, 3).join(', ');
+    const more = names.length > 3 ? `, and ${names.length - 3} more` : '';
+    const count = names.length === 1 ? '1 item' : `${names.length} items`;
+    return `This will also remove its doorways and the ${count} in it (${listed}${more}). Want to keep any of it? Choose Cancel and move it to another room first.`;
+  }
+
   $('deleteRoom').addEventListener('click', () => {
     const room = findRoom(state.selectedRoom);
     if (!room) return;
     const id = room.id;
-    askConfirmation(`Remove ${room.name}?`, 'This will also remove any doorway attached to this space.', 'Remove Room', () => {
+    askConfirmation(`Remove ${room.name}?`, removeRoomWarning(room), 'Remove Room', () => {
       state.rooms = state.rooms.filter(r => r.id !== id);
       state.doors = state.doors.filter(d => d.roomId !== id);
+      state.items = state.items.filter(item => item.roomId !== id);
+      if (!findItem(state.selectedItem)) state.selectedItem = null;
       state.selectedRoom = null;
       render();
     }, $('deleteRoom'));
@@ -3259,13 +3374,21 @@
   onRoomChange('roomWalls', (room, value) => { room.wallMode = value; });
   onRoomChange('roomFloor', (room, value) => {
     if (floorOrder().includes(value)) {
+      for (const item of itemsInRoom(room)) item.floor = value;
       room.floor = value;
       state.floor = value;
     }
   });
-  for (const [id, key] of [['roomX', 'x'], ['roomY', 'y'], ['roomW', 'w'], ['roomH', 'h']]) {
-    onLengthChange(onRoomChange, id, key);
-  }
+  onRoomChange('roomX', (room, value) => {
+    const ft = readField('roomX', value);
+    if (ft !== null) moveRoom(room, snap(ft), room.y);
+  });
+  onRoomChange('roomY', (room, value) => {
+    const ft = readField('roomY', value);
+    if (ft !== null) moveRoom(room, room.x, snap(ft));
+  });
+  onLengthChange(onRoomChange, 'roomW', 'w');
+  onLengthChange(onRoomChange, 'roomH', 'h');
   // An empty room thickness uses the interior default.
   $('roomWallT').addEventListener('change', e => {
     const room = findRoom(state.selectedRoom);
@@ -3298,7 +3421,10 @@
     if (main) {
       for (const id of ['stairs-basement', 'stairs-upper']) {
         const other = findRoom(id);
-        if (other) for (const key of ['x', 'y', 'w', 'h']) other[key] = main[key];
+        if (!other) continue;
+        moveRoom(other, main.x, main.y);
+        other.w = main.w;
+        other.h = main.h;
       }
     }
     render();
@@ -3573,6 +3699,54 @@
 
   const SHAPE_SELECTOR = '[data-door], [data-window], [data-room], [data-item]';
   let drag = null;
+  // The room the person picked, whose edges can be dragged. This is separate from
+  // selectedRoom because one room is always selected, even before any click.
+  let pickedRoomId = null;
+
+  // The same limits as the Width and Depth fields.
+  const MIN_ROOM_SIZE = 2;
+  const MAX_ROOM_SIZE = 80;
+
+  /** Starts dragging one edge of a room. The starting sizes are kept so the drag can go back and forth without drifting. */
+  function startResize(room, side, p) {
+    const edge = sidePosition(room, side);
+    return {
+      type: 'resize',
+      id: room.id,
+      side,
+      delta: (isHorizontalSide(side) ? p.y : p.x) - edge,
+      start: { x: room.x, y: room.y, w: room.w, h: room.h },
+      doorOffsets: new Map(state.doors.filter(d => d.roomId === room.id).map(d => [d.id, d.offset])),
+    };
+  }
+
+  /** Moves the dragged edge to the pointer. The opposite edge, the doorways, and the furniture stay where they are. */
+  function resizeRoom(p) {
+    const room = findRoom(drag.id);
+    const { side, start } = drag;
+    const vertical = isHorizontalSide(side);
+    const position = vertical ? 'y' : 'x';
+    const size = vertical ? 'h' : 'w';
+    const edge = snap(p[position] - drag.delta);
+    const clampSize = length => Math.max(MIN_ROOM_SIZE, Math.min(MAX_ROOM_SIZE, length));
+
+    if (side === 'north' || side === 'west') {
+      const farEdge = start[position] + start[size];
+      room[size] = clampSize(farEdge - edge);
+      room[position] = farEdge - room[size];
+    } else {
+      room[size] = clampSize(edge - start[position]);
+    }
+
+    // Doorways are placed from the room's top or left corner, so when that
+    // corner moves their offset changes to keep them in the same spot.
+    const cornerShift = room[position] - start[position];
+    for (const [doorId, offset] of drag.doorOffsets) {
+      const door = findDoor(doorId);
+      if (doorGeometry(door).horizontal === vertical) continue;
+      door.offset = Math.max(0, Math.min(room[size] - door.width, offset - cornerShift));
+    }
+  }
 
   /**
    * The exterior wall closest to a point. The window's current wall wins
@@ -3604,11 +3778,13 @@
   $('dragMode').addEventListener('change', e => {
     dragMode = e.target.checked;
     applyDragMode();
+    render(); // The resize grips only show while dragging is on.
   });
   applyDragMode();
 
   function selectShape(group) {
     showStepFor(group);
+    pickedRoomId = group.dataset.room || null;
     if (group.dataset.door) {
       state.selectedDoor = group.dataset.door;
       state.selectedRoom = findDoor(group.dataset.door).roomId;
@@ -3634,10 +3810,20 @@
 
   svg.addEventListener('pointerdown', e => {
     if (!dragMode && e.pointerType !== 'mouse') return;
+    const p = planPoint(e);
+    const side = e.target.dataset.resize;
+    if (side) {
+      drag = startResize(resizableRoom(), side, p);
+      drag.view = planBounds();
+      dragStartLayout = lastLayout;
+      svg.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      return;
+    }
     const group = e.target.closest(SHAPE_SELECTOR);
     if (!group) return;
-    const p = planPoint(e);
     showStepFor(group);
+    pickedRoomId = group.dataset.room || null;
     if (group.dataset.door) {
       const d = findDoor(group.dataset.door);
       const g = doorGeometry(d);
@@ -3660,6 +3846,7 @@
       state.selectedItem = it.id;
       drag = { type: 'item', id: it.id, dx: p.x - it.x, dy: p.y - it.y };
     }
+    drag.view = planBounds();
     dragStartLayout = lastLayout;
     svg.setPointerCapture(e.pointerId);
     render();
@@ -3669,10 +3856,10 @@
   svg.addEventListener('pointermove', e => {
     if (!drag) return;
     const p = planPoint(e);
-    if (drag.type === 'room') {
-      const r = findRoom(drag.id);
-      r.x = snap(p.x - drag.dx);
-      r.y = snap(p.y - drag.dy);
+    if (drag.type === 'resize') {
+      resizeRoom(p);
+    } else if (drag.type === 'room') {
+      moveRoom(findRoom(drag.id), snap(p.x - drag.dx), snap(p.y - drag.dy));
     } else if (drag.type === 'item') {
       const it = findItem(drag.id);
       it.x = snap(p.x - drag.dx);
@@ -3696,7 +3883,9 @@
   });
 
   const endDrag = () => {
+    if (!drag) return;
     drag = null;
+    render(); // Links the items to the rooms they ended up in, as part of the same undo step.
     endDragTracking();
   };
   svg.addEventListener('pointerup', endDrag);
@@ -3711,6 +3900,7 @@
     if (!group) return;
     e.preventDefault();
     showStepFor(group);
+    pickedRoomId = group.dataset.room || null;
     const isArrow = e.key.startsWith('Arrow');
 
     if (group.dataset.window) {
@@ -3746,10 +3936,13 @@
         if (forward || back) d.offset = Math.max(0, Math.min(g.length - d.width, d.offset + (forward ? amount : -amount)));
       } else {
         const shape = group.dataset.room ? findRoom(group.dataset.room) : findItem(group.dataset.item);
-        if (e.key === 'ArrowUp') shape.y -= amount;
-        if (e.key === 'ArrowDown') shape.y += amount;
-        if (e.key === 'ArrowLeft') shape.x -= amount;
-        if (e.key === 'ArrowRight') shape.x += amount;
+        let { x, y } = shape;
+        if (e.key === 'ArrowUp') y -= amount;
+        if (e.key === 'ArrowDown') y += amount;
+        if (e.key === 'ArrowLeft') x -= amount;
+        if (e.key === 'ArrowRight') x += amount;
+        if (group.dataset.room) moveRoom(shape, x, y);
+        else Object.assign(shape, { x, y });
       }
     }
     render();
