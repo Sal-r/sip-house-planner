@@ -1177,11 +1177,23 @@
   }
 
   /**
-   * The room a window belongs to: the room whose outside wall the window
-   * overlaps most. If it overlaps none, the nearest one. The selected room
-   * wins a tie. Returns null when no room touches that wall.
+   * The room a window belongs to. Like furniture, it goes by the middle: the room
+   * just inside the middle of the window. It looks a foot in from the wall,
+   * because a room can stop a few inches short of it. If no room is there, it is
+   * the nearest room on that wall, or null when no room touches the wall.
    */
   function roomBesideWindow(w) {
+    const { rect } = windowGeometry(w);
+    const middle = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+    const depth = state.exteriorWall / 2 + 1;
+    if (w.side === 'north') middle.y += depth;
+    else if (w.side === 'south') middle.y -= depth;
+    else if (w.side === 'west') middle.x += depth;
+    else middle.x -= depth;
+    return roomUnderItem({ ...middle, w: 0, h: 0, floor: w.floor }) || nearestRoomOnWall(w);
+  }
+
+  function nearestRoomOnWall(w) {
     const horizontal = isHorizontalSide(w.side);
     let best = null;
     let bestScore = -Infinity;
@@ -1191,7 +1203,7 @@
       const end = start + (horizontal ? r.w : r.h);
       // Positive: how far the window overlaps the room. Negative: the gap.
       const score = Math.min(end, w.offset + w.width) - Math.max(start, w.offset);
-      if (score > bestScore || (score === bestScore && r.id === state.selectedRoom)) {
+      if (score > bestScore) {
         best = r;
         bestScore = score;
       }
@@ -4361,21 +4373,6 @@
   });
 
   /**
-   * The room just inside a window. A room can sit a few inches off the wall, so
-   * this looks a foot in from it, and falls back to the nearest room on the wall.
-   */
-  function roomInsideWindow(win) {
-    const { rect } = windowGeometry(win);
-    const middle = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
-    const depth = state.exteriorWall / 2 + 1;
-    if (win.side === 'north') middle.y += depth;
-    else if (win.side === 'south') middle.y -= depth;
-    else if (win.side === 'west') middle.x += depth;
-    else middle.x -= depth;
-    return roomUnderItem({ ...middle, w: 0, h: 0, floor: win.floor }) || roomBesideWindow(win);
-  }
-
-  /**
    * The doorways and windows in the order they are listed in print, each with
    * the mark that ties its row to the plan (D1, D2, W1, W2). Numbers run through
    * the whole house, so no mark is used twice.
@@ -4388,7 +4385,7 @@
     const windows = floors.flatMap(floor => state.windows
       .filter(w => w.floor === floor)
       .sort((a, b) => SIDES.indexOf(a.side) - SIDES.indexOf(b.side) || a.offset - b.offset)
-      .map(win => ({ win, room: roomInsideWindow(win), floor })));
+      .map(win => ({ win, room: roomBesideWindow(win), floor })));
     return {
       doors: doors.map((entry, i) => ({ ...entry, mark: `D${i + 1}` })),
       windows: windows.map((entry, i) => ({ ...entry, mark: `W${i + 1}` })),

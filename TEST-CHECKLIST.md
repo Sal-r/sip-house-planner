@@ -162,7 +162,7 @@ Run through this after deploying (or locally with Start-Planner.bat). Test once 
 - [ ] A doorway on an outside wall shows the ENTRANCE label.
 - [ ] + Add Window, dragging, Wall, Width, From Corner, and Remove Window all work.
 - [ ] Dragging a window toward another wall moves it there, and it doesn't flicker between walls near a corner.
-- [ ] Center on Room centers the selected window on its room's wall, the button names the room, and it is disabled when no room touches that wall.
+- [ ] Center on Room centers the selected window on its room's wall, the button names the room behind the middle of the window (even when that room stops a few inches short of the wall), and it is disabled when no room is there or touches that wall.
 
 ## Furniture and fixtures
 - [ ] The item Suggested sizes menu has headings in A to Z order (Bathroom, Bedroom, Dining, Kitchen, Laundry, Living, Mechanical, Office, Storage and Workshop), and the items under each heading are A to Z. The beds read Bed - Bunk, Bed - Full, Bed - King, Bed - Queen, Bed - Twin.

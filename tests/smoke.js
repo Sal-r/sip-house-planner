@@ -238,7 +238,28 @@ async function main() {
     const rows = await page.$$eval('.print-table:last-of-type tbody tr', all => all.map(row => [...row.cells].map(cell => cell.textContent)));
     return rows.filter(cells => cells[2] === 'Kitchen').length === 2;
   });
+  await check('Center on Room names the room behind each window, and the Tiny Cottage has no double walls', async () => {
+    await page.selectOption('#templateSelect', templates.find(value => value.includes('cottage')));
+    await confirmIfAsked();
+    await page.waitForTimeout(250);
+    await goStep(3);
+    const names = {};
+    for (const id of ['win-s1', 'win-e1']) {
+      await page.selectOption('#windowSelect', id);
+      names[id] = await page.textContent('#centerWindow');
+    }
+    // A window by the bathroom moves to the middle of the bathroom, not the closet.
+    await page.click('#centerWindow');
+    const { rooms, windows, width, depth, exteriorWall } = await saved();
+    const bath = rooms.find(r => r.id === 'bath');
+    const win = windows.find(w => w.id === 'win-e1');
+    const reachesWall = rooms.every(r => r.x + r.w <= 16 || r.x + r.w === width - exteriorWall)
+      && rooms.filter(r => r.id !== 'closet').every(r => r.y + r.h === depth - exteriorWall);
+    return names['win-s1'] === 'Center on Living' && names['win-e1'] === 'Center on Bath'
+      && win.offset + win.width / 2 === bath.y + bath.h / 2 && reachesWall;
+  });
   await check('Print / PDF lists every doorway and window, with matching marks on the plans', async () => {
+    await page.click('#printPlan');
     const layout = await saved();
     const texts = selector => page.$$eval(selector, cells => cells.map(cell => cell.textContent).sort());
     const listed = await texts('.print-table tbody td:first-child');
