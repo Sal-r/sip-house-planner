@@ -633,6 +633,19 @@ async function main() {
     await page.dblclick('#houseView');
     return turned !== start && zoomed !== turned && (await modelPicture()) === start;
   });
+  await check('every stair type is drawn differently in 3D', async () => {
+    await page.click('#basementTab');
+    await goStep(2);
+    await page.selectOption('#roomSelect', 'stairs-basement');
+    const pictures = new Set();
+    for (const type of ['straight', 'turnLeft', 'turnRight', 'u', 'spiral']) {
+      await page.selectOption('#stairType', type);
+      pictures.add(await modelPicture());
+    }
+    while (!(await page.isDisabled('#undo'))) await page.click('#undo');
+    await page.click('#mainTab');
+    return pictures.size === 5;
+  });
   await check('Delete does nothing in 3D, and printing from 3D still prints the plans', async () => {
     await page.click('#view2d');
     await page.locator('#plan [data-item]').first().click();
