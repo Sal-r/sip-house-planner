@@ -106,6 +106,11 @@ async function main() {
       const disclaimed = credited && (await page.textContent('#templateCredit strong')).startsWith('Not affiliated with');
       return (await page.locator('#plan [data-room]').count()) > 0 && credited === (value !== 'default') && credited === disclaimed;
     });
+    await check(`template "${value}" has no blocked, crossing, or misplaced doors and no overlaps`, async () => {
+      const notes = await page.$$eval('#issues li, #itemIssues li', all => all.map(li => li.textContent));
+      const problems = notes.filter(text => /overlaps? \w|swings of|in the swing|blocks|too close|extends|no wall|open plan/.test(text) && !/^No /.test(text));
+      if (problems.length) throw new Error(problems.join(' | '));
+    });
   }
   await page.selectOption('#templateSelect', templates[0]);
   await confirmIfAsked();
